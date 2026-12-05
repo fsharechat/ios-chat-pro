@@ -68,6 +68,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         environment?.ensureConnected()
     }
 
+    /// 放在 didBecomeActive 而不是 willEnterForeground：解锁、从多任务切回
+    /// 这些系统手势在 App 变为 active 前都可能还压着触摸。
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        (window?.rootViewController as? MainTabBarController)?.resetTouchStateAfterBackground()
+    }
+
     private func rootViewController() -> UIViewController {
         environment.connectIfPossible() ? makeMainTabBarController() : makeLoginViewController()
     }

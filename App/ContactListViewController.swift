@@ -154,6 +154,10 @@ extension ContactListViewController: TabSwipeAdapting {
         tableView.setSelectionSuspendedForTabSwipe(suspended)
     }
 
+    func resetStuckTouchState() {
+        tableView.resetStuckTouchState()
+    }
+
     /// 走颜色而不是 `sectionIndexTitles` 返回 nil：后者会真的移除索引条，
     /// 引起 cell 内容区宽度变化和一次重排，切回来时看得见闪跳。
     private func applySectionIndexVisibility() {

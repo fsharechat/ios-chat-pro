@@ -92,6 +92,10 @@ extension ConversationListViewController: TabSwipeAdapting {
     func setTabSwipeTouchSuspended(_ suspended: Bool) {
         tableView.setSelectionSuspendedForTabSwipe(suspended)
     }
+
+    func resetStuckTouchState() {
+        tableView.resetStuckTouchState()
+    }
 }
 
 extension ConversationListViewController: UITableViewDelegate {

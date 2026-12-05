@@ -11,11 +11,14 @@ import UIKit
 protocol TabSwipeAdapting: AnyObject {
     func setTabSwipeActive(_ active: Bool)
     func setTabSwipeTouchSuspended(_ suspended: Bool)
+    /// 回前台时清掉列表上可能残留的触摸状态，见 `MainTabBarController.resetTouchStateAfterBackground()`。
+    func resetStuckTouchState()
 }
 
 extension TabSwipeAdapting {
     /// 没有悬浮装饰的页面（如消息列表）不必实现。
     func setTabSwipeActive(_ active: Bool) {}
+    func resetStuckTouchState() {}
 }
 
 extension UITableView {
@@ -36,6 +39,28 @@ extension UITableView {
         for cell in visibleCells {
             cell.setHighlighted(false, animated: false)
             cell.setSelected(false, animated: false)
+        }
+    }
+
+    /// 复位列表的触摸相关状态，效果对齐「切走 tab 再切回来」时 UIKit 顺带做的
+    /// 那次清理（视图离开窗口会重置其上的手势、取消残留触摸）。
+    ///
+    /// 长时间后台后偶发列表点不动、cell 连按下态都没有，切一次 tab 就好：
+    /// 后台冻结或系统手势接管触摸时，列表上的手势（滚动、长按、延迟下发触摸
+    /// 的内部手势）可能卡在中间状态吞掉之后的点击，惯性滚动也可能停在半路，
+    /// 让下一次点击只被当成「停止滚动」。开关一次 `isEnabled` 会让识别器
+    /// 取消并回到 `.possible`。
+    func resetStuckTouchState() {
+        allowsSelection = true
+        if isDecelerating {
+            // 原地设一次 offset 掐掉惯性；夹回合法范围，免得停在回弹途中的越界位置。
+            let minY = -adjustedContentInset.top
+            let maxY = max(minY, contentSize.height + adjustedContentInset.bottom - bounds.height)
+            setContentOffset(CGPoint(x: contentOffset.x, y: min(max(contentOffset.y, minY), maxY)), animated: false)
+        }
+        for recognizer in gestureRecognizers ?? [] where recognizer.isEnabled {
+            recognizer.isEnabled = false
+            recognizer.isEnabled = true
         }
     }
 }
@@ -139,6 +164,17 @@ final class MainTabBarController: UITabBarController {
 
     /// 供 `beginSuppressingListTouches` 的兜底复位查状态。
     private weak var swipePan: UIPanGestureRecognizer?
+
+    /// 回前台时由 `SceneDelegate` 调用：清掉横滑手势与各 tab 根列表上可能
+    /// 残留的触摸状态，见 `UITableView.resetStuckTouchState()`。
+    func resetTouchStateAfterBackground() {
+        // 正在跟手的横滑会因此收到 `.cancelled`，由 `handlePan` 回弹并复位。
+        if let pan = swipePan, pan.isEnabled {
+            pan.isEnabled = false
+            pan.isEnabled = true
+        }
+        forEachRootPage { $0.resetStuckTouchState() }
+    }
 
     private func setupHeaderBar() {
         headerBar.onPlusTapped = { [weak self] in self?.onPlusTapped?() }
@@ -458,6 +494,16 @@ extension MainTabBarController: UIGestureRecognizerDelegate {
 
     private func isScrollPan(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         gestureRecognizer is UIPanGestureRecognizer && gestureRecognizer.view is UIScrollView
+    }
+
+    /// 新触摸按下时横滑若没在进行，列表的选中挂起一定是上一次遗留的，在触摸
+    /// 下发给 cell 之前复位。`.ended` 与 `beginSuppressingListTouches` 的兜底
+    /// 都依赖回调按预期到达，这里是最后一道：最多坏一次点击，不会一直点不动。
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer.state == .possible, interaction == nil {
+            setTabSwipeTouchSuspended(false)
+        }
+        return true
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
