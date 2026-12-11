@@ -46,19 +46,24 @@ public enum Theme {
         traits.userInterfaceStyle == .dark ? .separator : UIColor(hex: 0xE9EDF6)
     }
     /// Brand blue (Android "cobalt") — link text and blue icon chips.
-    /// Stays system blue in dark mode, where the accent is green.
+    /// Stays system blue in dark mode, where the accent is green. 消息里的
+    /// 链接文字用 `messageLink`，这里只给图标底色、定位点等实色元素。
     public static let link = UIColor { traits in
         traits.userInterfaceStyle == .dark ? .systemBlue : UIColor(hex: 0x3E64E4)
     }
+    /// 消息正文里的链接文字（接收气泡、全文页）。浅色沿用品牌 cobalt；
+    /// 深色参考微信（WeUI 深色 `--weui-LINK` = `#7D90A9`）用低饱和的灰蓝，
+    /// 不用 systemBlue——`#0A84FF` 在 `#1F212B` 气泡上过于刺眼、跳出整体
+    /// 冷灰调。对比度约 4.9:1，仍能与白色正文清楚区分。
+    /// 与 `link` 分开：后者还用于图标底色等实色块，不跟着变灰。
+    public static let messageLink = dynamicColor(dark: 0x7D90A9, light: 0x3E64E4)
     /// Link color for text drawn on the accent-colored outgoing bubble.
-    /// `link` alone is unusable there in light mode: it resolves to the same
-    /// cobalt hex as `accent`, so a link would sit invisible on its own
-    /// bubble. Mirrors Android's day-palette send-bubble link tint
-    /// (`message_text_link_send_dark` = `#DCE4FF`, colors.xml). Dark mode's
-    /// green accent doesn't clash with `link`'s systemBlue, so it's reused.
-    public static let linkOnAccent = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .systemBlue : UIColor(hex: 0xDCE4FF)
-    }
+    /// 浅色：气泡是 cobalt，链接若用同色会看不见，取 Android 日间配色的
+    /// `message_text_link_send_dark` = `#DCE4FF`。
+    /// 深色：气泡是绿色 `#3DDC84`、正文为黑色，systemBlue 叠在绿底上
+    /// 发虚且撞色；参考微信深色模式自己发的绿气泡，链接用深藏青，与黑色
+    /// 正文同为「深色字」一族，对比度约 5.4:1。
+    public static let linkOnAccent = dynamicColor(dark: 0x17418F, light: 0xDCE4FF)
     public static let textOnAccent = UIColor { traits in traits.userInterfaceStyle == .dark ? .black : .white }
 
     /// 消息选字（微信式）：手柄用微信绿；接收气泡上铺半透明绿色高亮。

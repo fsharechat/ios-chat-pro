@@ -190,7 +190,7 @@ final class TextMessageCell: UITableViewCell {
         // and the resolved value keys the render cache per appearance.
         let textColor = (isOutgoing ? Theme.textOnAccent : Theme.textPrimary)
             .resolvedColor(with: traitCollection)
-        let linkColor = (isOutgoing ? Theme.linkOnAccent : Theme.link)
+        let linkColor = (isOutgoing ? Theme.linkOnAccent : Theme.messageLink)
             .resolvedColor(with: traitCollection)
         messageTextLabel.attributedText = MarkdownRenderer.render(
             preview.text,

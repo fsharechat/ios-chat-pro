@@ -25,7 +25,7 @@ final class TextPreviewViewController: UIViewController {
         textView.isEditable = false
         renderContent()
         // Color only, no underline — matches the bubble's link treatment.
-        textView.linkTextAttributes = [.foregroundColor: Theme.link]
+        textView.linkTextAttributes = [.foregroundColor: Theme.messageLink]
         textView.backgroundColor = .clear
         textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
         textView.alwaysBounceVertical = true
@@ -46,7 +46,7 @@ final class TextPreviewViewController: UIViewController {
         textView.attributedText = MarkdownRenderer.render(
             text,
             textColor: Theme.textPrimary.resolvedColor(with: traitCollection),
-            linkColor: Theme.link.resolvedColor(with: traitCollection),
+            linkColor: Theme.messageLink.resolvedColor(with: traitCollection),
             availableWidth: UIScreen.main.bounds.width - 34
         )
     }
