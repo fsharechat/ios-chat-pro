@@ -57,18 +57,27 @@ public enum Theme {
     /// 冷灰调。对比度约 4.9:1，仍能与白色正文清楚区分。
     /// 与 `link` 分开：后者还用于图标底色等实色块，不跟着变灰。
     public static let messageLink = dynamicColor(dark: 0x7D90A9, light: 0x3E64E4)
-    /// Link color for text drawn on the accent-colored outgoing bubble.
-    /// 浅色：气泡是 cobalt，链接若用同色会看不见，取 Android 日间配色的
-    /// `message_text_link_send_dark` = `#DCE4FF`。
-    /// 深色：气泡是绿色 `#3DDC84`、正文为黑色，systemBlue 叠在绿底上
-    /// 发虚且撞色；参考微信深色模式自己发的绿气泡，链接用深藏青，与黑色
-    /// 正文同为「深色字」一族，对比度约 5.4:1。
-    public static let linkOnAccent = dynamicColor(dark: 0x17418F, light: 0xDCE4FF)
+    /// 链接下划线：同色 60% 透明度，比文字淡一点，不显得厚重。
+    public static let messageLinkUnderline = UIColor { traits in
+        messageLink.resolvedColor(with: traits).withAlphaComponent(0.6)
+    }
+    /// 发送气泡底色。与 Android 保持一致：浅色 cobalt `#3E64E4`，深色
+    /// `#3D5BD6`（android values-night `message_bubble_send_bg`）。
+    /// 不再复用 `accent`——深色下 accent 是绿色，仍用于按钮、选中态等。
+    public static let outgoingBubble = dynamicColor(dark: 0x3D5BD6, light: 0x3E64E4)
+    /// 发送气泡上的正文，日夜都是白色（同 Android `message_text_send_dark`）。
+    public static let textOnOutgoingBubble = UIColor.white
+    /// 发送气泡上的链接：沿用 Android 原来的 `#DCE4FF`（略带蓝的白），
+    /// 再加一条同色半透明下划线——单靠颜色与白色正文分不清，下划线是
+    /// 「可点」的通用提示（同 iOS「信息」蓝色气泡）。试过天青 `#9BE8FF`，
+    /// 在饱和蓝底上色相太跳，已弃用。
+    public static let linkOnOutgoingBubble = UIColor(hex: 0xDCE4FF)
+    public static let linkUnderlineOnOutgoingBubble = UIColor(hex: 0xDCE4FF).withAlphaComponent(0.6)
     public static let textOnAccent = UIColor { traits in traits.userInterfaceStyle == .dark ? .black : .white }
 
     /// 消息选字（微信式）：手柄用微信绿；接收气泡上铺半透明绿色高亮。
-    /// 发送气泡本身是 accent（深色下就是绿色），绿色高亮会看不出来，
-    /// 日夜都用半透明白——深色下若用黑色，会把气泡里的蓝色链接压得看不见。
+    /// 发送气泡是蓝色（`outgoingBubble`），绿色高亮叠上去发浑，
+    /// 日夜都用半透明白。
     public static let textSelectionHandle = UIColor(hex: 0x07C160)
     public static let textSelection = UIColor(hex: 0x07C160).withAlphaComponent(0.35)
     public static let textSelectionOnAccent = UIColor.white.withAlphaComponent(0.35)

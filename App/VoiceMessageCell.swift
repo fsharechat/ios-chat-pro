@@ -234,7 +234,7 @@ final class VoiceMessageCell: UITableViewCell {
     }
 
     private func applyBubble(isOutgoing: Bool, duration: Int, status: MessageStatusIndicatorView.Status, avatarURL: String?, senderDisplayName: String?) {
-        bubbleView.backgroundColor = isOutgoing ? Theme.accent : Theme.incomingBubble
+        bubbleView.backgroundColor = isOutgoing ? Theme.outgoingBubble : Theme.incomingBubble
         iconView.tintColor = isOutgoing ? .white : Theme.accent
         durationLabel.textColor = isOutgoing ? .white : Theme.textPrimary
         statusIndicator.apply(status)

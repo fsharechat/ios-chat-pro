@@ -24,8 +24,12 @@ final class TextPreviewViewController: UIViewController {
 
         textView.isEditable = false
         renderContent()
-        // Color only, no underline — matches the bubble's link treatment.
-        textView.linkTextAttributes = [.foregroundColor: Theme.messageLink]
+        // 与气泡里的链接一致：链接色 + 半透明同色下划线。
+        textView.linkTextAttributes = [
+            .foregroundColor: Theme.messageLink,
+            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .underlineColor: Theme.messageLinkUnderline,
+        ]
         textView.backgroundColor = .clear
         textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
         textView.alwaysBounceVertical = true

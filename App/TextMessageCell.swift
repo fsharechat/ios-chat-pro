@@ -188,15 +188,17 @@ final class TextMessageCell: UITableViewCell {
         // Resolve the dynamic color against this cell's traits *now*: the
         // table renderer bakes it into a bitmap (which can't re-resolve),
         // and the resolved value keys the render cache per appearance.
-        let textColor = (isOutgoing ? Theme.textOnAccent : Theme.textPrimary)
+        let textColor = (isOutgoing ? Theme.textOnOutgoingBubble : Theme.textPrimary)
             .resolvedColor(with: traitCollection)
-        let linkColor = (isOutgoing ? Theme.linkOnAccent : Theme.messageLink)
+        let linkColor = (isOutgoing ? Theme.linkOnOutgoingBubble : Theme.messageLink)
             .resolvedColor(with: traitCollection)
         messageTextLabel.attributedText = MarkdownRenderer.render(
             preview.text,
             textColor: textColor,
             linkColor: linkColor,
             linkAttributeKey: MarkdownRenderer.bubbleLinkAttributeKey,
+            linkUnderlineColor: (isOutgoing ? Theme.linkUnderlineOnOutgoingBubble : Theme.messageLinkUnderline)
+                .resolvedColor(with: traitCollection),
             availableWidth: Self.maxContentWidth
         )
         switch displayMode {
@@ -212,7 +214,7 @@ final class TextMessageCell: UITableViewCell {
         senderNameLabel.isHidden = !showsSender
         senderNameLabel.text = showsSender ? row.senderDisplayName : nil
 
-        bubbleView.backgroundColor = isOutgoing ? Theme.accent : Theme.incomingBubble
+        bubbleView.backgroundColor = isOutgoing ? Theme.outgoingBubble : Theme.incomingBubble
         // No textColor assignment here: setting UILabel.textColor after
         // attributedText repaints the whole string, clobbering the per-run
         // colors (quote/divider alpha) MarkdownRenderer produced.

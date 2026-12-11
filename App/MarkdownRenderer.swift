@@ -23,26 +23,27 @@ enum MarkdownRenderer {
     /// `linkColor` styles link runs distinctly from body text — callers must
     /// pick one with contrast against their own background (e.g. the
     /// accent-colored outgoing bubble needs a different tint than plain
-    /// body text, see `Theme.linkOnAccent`). `linkAttributeKey` selects
+    /// body text, see `Theme.linkOnOutgoingBubble`). `linkAttributeKey` selects
     /// which attribute key carries the URL — see `bubbleLinkAttributeKey`.
     static func render(
         _ text: String,
         textColor: UIColor,
         linkColor: UIColor,
         linkAttributeKey: NSAttributedString.Key = .link,
+        linkUnderlineColor: UIColor? = nil,
         baseFontSize: CGFloat = 16,
         availableWidth: CGFloat
     ) -> NSAttributedString {
         // textColor/linkColor differ between incoming/outgoing bubbles (and
         // theme changes), width between bubble and full-text page — all are
         // part of the key.
-        let key = "\(baseFontSize)|\(availableWidth)|\(textColor.hashValue)|\(linkColor.hashValue)|\(linkAttributeKey.rawValue)|\(text)" as NSString
+        let key = "\(baseFontSize)|\(availableWidth)|\(textColor.hashValue)|\(linkColor.hashValue)|\(linkAttributeKey.rawValue)|\(linkUnderlineColor?.hashValue ?? 0)|\(text)" as NSString
         if let cached = cache.object(forKey: key) { return cached }
 
         let result = NSMutableAttributedString()
         for (index, block) in MarkdownMessage.parse(text).enumerated() {
             if index > 0 { result.append(NSAttributedString(string: "\n")) }
-            append(block, to: result, textColor: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, baseFontSize: baseFontSize, availableWidth: availableWidth)
+            append(block, to: result, textColor: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, baseFontSize: baseFontSize, availableWidth: availableWidth)
         }
         let immutable = NSAttributedString(attributedString: result)
         cache.setObject(immutable, forKey: key)
@@ -55,6 +56,7 @@ enum MarkdownRenderer {
         textColor: UIColor,
         linkColor: UIColor,
         linkAttributeKey: NSAttributedString.Key,
+        linkUnderlineColor: UIColor?,
         baseFontSize: CGFloat,
         availableWidth: CGFloat
     ) {
@@ -62,19 +64,19 @@ enum MarkdownRenderer {
         case .heading(let level, let spans):
             let sizes: [CGFloat] = [baseFontSize + 6, baseFontSize + 4, baseFontSize + 2]
             let size = level <= sizes.count ? sizes[level - 1] : baseFontSize
-            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: size, forceBold: true)
+            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: size, forceBold: true)
         case .bullet(let spans):
             result.append(NSAttributedString(string: "• ", attributes: [
                 .font: UIFont.systemFont(ofSize: baseFontSize), .foregroundColor: textColor,
             ]))
-            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: baseFontSize)
+            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         case .ordered(let number, let spans):
             result.append(NSAttributedString(string: "\(number). ", attributes: [
                 .font: UIFont.systemFont(ofSize: baseFontSize), .foregroundColor: textColor,
             ]))
-            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: baseFontSize)
+            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         case .quote(let spans):
-            appendSpans(spans, to: result, color: textColor.withAlphaComponent(0.6), linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: baseFontSize)
+            appendSpans(spans, to: result, color: textColor.withAlphaComponent(0.6), linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         case .codeBlock(let code):
             let image = MarkdownCodeBlockRenderer.image(
                 code: code, maxWidth: availableWidth,
@@ -99,7 +101,7 @@ enum MarkdownRenderer {
             attachment.bounds = CGRect(origin: .zero, size: image.size)
             result.append(NSAttributedString(attachment: attachment))
         case .paragraph(let spans):
-            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: baseFontSize)
+            appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         }
     }
 
@@ -109,10 +111,11 @@ enum MarkdownRenderer {
         color: UIColor,
         linkColor: UIColor,
         linkAttributeKey: NSAttributedString.Key,
+        linkUnderlineColor: UIColor?,
         size: CGFloat,
         forceBold: Bool = false
     ) {
-        result.append(spanString(spans, color: color, linkColor: linkColor, linkAttributeKey: linkAttributeKey, size: size, forceBold: forceBold))
+        result.append(spanString(spans, color: color, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: size, forceBold: forceBold))
     }
 
     /// Also used by `MarkdownTableRenderer` for cell content — table cells
@@ -123,6 +126,7 @@ enum MarkdownRenderer {
         color: UIColor,
         linkColor: UIColor? = nil,
         linkAttributeKey: NSAttributedString.Key = .link,
+        linkUnderlineColor: UIColor? = nil,
         size: CGFloat,
         forceBold: Bool = false,
         alignment: NSTextAlignment? = nil
@@ -140,11 +144,15 @@ enum MarkdownRenderer {
                 attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
             }
             if let url = span.linkURL {
-                // No underline (user preference) — the distinct link color
-                // alone marks it; TextMessageCell/TextPreviewViewController
+                // 传了 `linkUnderlineColor` 就画同色半透明下划线（聊天气泡
+                // 收发两侧都传）；表格单元格不传，只靠颜色。TextMessageCell/TextPreviewViewController
                 // hit-test `linkAttributeKey` to make it tappable.
                 attributes[linkAttributeKey] = url
                 attributes[.foregroundColor] = linkColor ?? color
+                if let linkUnderlineColor {
+                    attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                    attributes[.underlineColor] = linkUnderlineColor
+                }
             }
             if let alignment {
                 let paragraph = NSMutableParagraphStyle()
