@@ -25,6 +25,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private weak var conversationListViewController: ConversationListViewController?
     /// 在场的连接服务弹窗。连接状态变化时要同步刷新它的状态 1，
     /// 与顶栏标题同源。
+    private weak var aboutController: AboutViewController?
     private weak var presentedServerInfoViewController: ServerInfoViewController?
     private let themePreferenceStore = ThemePreferenceStore()
     private let ringtonePlayer = CallRingtonePlayer()
@@ -148,6 +149,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             case .disconnected: tabBarController?.headerTitle = "飞享IM(连接断开)"
             }
             self?.presentedServerInfoViewController?.refreshStatus(status)
+            self?.aboutController?.refreshConnection()
         }
         environment.onConnectionStatusChange = applyConnectionStatus
         applyConnectionStatus(environment.connectionStatus)
@@ -180,7 +182,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             settingsViewController.onAboutTapped = { [weak self, weak settingsViewController] in
                 guard let self else { return }
-                settingsViewController?.navigationController?.pushViewController(AboutViewController(config: self.environment.config), animated: true)
+                let config = self.environment.config
+                let about = AboutViewController(config: config,
+                    pinnedHost: self.environment.serverNodeStore.pinnedHost(nodes: config.serverNodes),
+                    connectedHost: { [weak self] in
+                        guard let self, self.environment.connectionStatus == .connected else { return nil }
+                        return self.environment.connectedHost
+                    })
+                self.aboutController = about
+                settingsViewController?.navigationController?.pushViewController(about, animated: true)
             }
             settingsViewController.autoTranscribe = (
                 get: { [weak self] in self?.transcriptEngine.isAutoTranscribe ?? false },

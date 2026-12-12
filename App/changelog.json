@@ -1,0 +1,84 @@
+[
+  {
+    "versionName": "2.0.22",
+    "versionCode": 20022,
+    "date": "2026-12-12",
+    "changes": [
+      {
+        "type": "add",
+        "content": "关于飞享新增版本日志，支持查看当前连接节点和复制服务地址。"
+      },
+      {
+        "type": "improve",
+        "content": "统一设置、主题和关于页面的卡片样式，退出登录和确认退出按钮改用红色。"
+      }
+    ]
+  },
+  {
+    "versionName": "2.0.21",
+    "versionCode": 20021,
+    "date": "2026-12-11",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "优化深色模式下消息链接的颜色和下划线。"
+      },
+      {
+        "type": "fix",
+        "content": "修复长时间停留在后台后，偶尔无法点击会话列表的问题。"
+      }
+    ]
+  },
+  {
+    "versionName": "2.0.20",
+    "versionCode": 20020,
+    "date": "2026-11-14",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "更新玻璃效果的消息输入面板，优化页面交互。"
+      }
+    ]
+  },
+  {
+    "versionName": "2.0.19",
+    "versionCode": 20019,
+    "date": "2026-10-27",
+    "changes": [
+      {
+        "type": "fix",
+        "content": "重新上线后自动补齐离线期间缺失的会话消息。"
+      }
+    ]
+  },
+  {
+    "versionName": "2.0.18",
+    "versionCode": 20018,
+    "date": "2026-10-25",
+    "changes": [
+      {
+        "type": "add",
+        "content": "支持一次选择并移除多名群成员。"
+      },
+      {
+        "type": "fix",
+        "content": "修复移除群成员后列表未刷新的问题。"
+      },
+      {
+        "type": "improve",
+        "content": "底部导航栏改用悬浮玻璃样式。"
+      }
+    ]
+  },
+  {
+    "versionName": "2.0.17",
+    "versionCode": 20017,
+    "date": "2026-10-15",
+    "changes": [
+      {
+        "type": "add",
+        "content": "长按文本消息可选择部分文字复制，语音消息支持转文字。"
+      }
+    ]
+  }
+]

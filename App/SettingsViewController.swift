@@ -2,15 +2,6 @@
 import UIKit
 
 final class SettingsViewController: UIViewController {
-    private enum Row: Int, CaseIterable {
-        case theme
-        case autoTranscribe
-        case about
-        case logout
-    }
-
-    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-
     /// Set by `SceneDelegate` — pushes `ThemeViewController`.
     var onThemeTapped: (() -> Void)?
 
@@ -35,73 +26,112 @@ final class SettingsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.backgroundPrimary
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.register(ToggleSwitchCell.self, forCellReuseIdentifier: "toggle")
-        tableView.backgroundColor = Theme.backgroundSecondary
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(tableView)
-        NSLayoutConstraint.activate([
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.topAnchor.constraint(equalTo: view.topAnchor),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-        ])
+        let stack = SettingsLayout.installStack(in: view)
+        let options = SettingsLayout.card()
+        stack.addArrangedSubview(options)
+        SettingsLayout.addRow(SettingsLayout.navigationRow("主题", icon: "paintpalette", color: .systemPurple) { [weak self] in
+            self?.onThemeTapped?()
+        }, to: options)
+
+        let toggle = UISwitch()
+        toggle.accessibilityLabel = "自动转文字"
+        toggle.isOn = autoTranscribe?.get() ?? false
+        toggle.addAction(UIAction { [weak self, weak toggle] _ in
+            guard let toggle else { return }
+            self?.autoTranscribe?.set(toggle.isOn)
+        }, for: .valueChanged)
+        SettingsLayout.addRow(SettingsLayout.row("自动转文字", icon: "waveform", color: .systemGreen, accessory: toggle), to: options)
+        SettingsLayout.addRow(SettingsLayout.navigationRow("关于", icon: "info.circle", color: Theme.accent) { [weak self] in
+            self?.onAboutTapped?()
+        }, to: options)
+
+        var config = UIButton.Configuration.filled()
+        config.title = "退出登录"
+        config.baseBackgroundColor = logoutRed
+        config.baseForegroundColor = .white
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = 16
+        let logout = UIButton(configuration: config)
+        logout.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
+        logout.addAction(UIAction { [weak self] _ in self?.logoutTapped() }, for: .primaryActionTriggered)
+        stack.addArrangedSubview(logout)
     }
 
     private func logoutTapped() {
-        let alert = UIAlertController(title: "退出登录", message: "确定要退出登录吗?", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "退出", style: .destructive) { [weak self] _ in
-            self?.onLogoutConfirmed?()
-        })
+        let alert = LogoutConfirmationController()
+        alert.modalPresentationStyle = .overFullScreen
+        alert.modalTransitionStyle = .crossDissolve
+        alert.onConfirm = onLogoutConfirmed
         present(alert, animated: true)
     }
 }
 
-extension SettingsViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 1 }
+private let logoutRed = UIColor(red: 0.78, green: 0.15, blue: 0.15, alpha: 1)
 
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { Row.allCases.count }
+private final class LogoutConfirmationController: UIViewController {
+    var onConfirm: (() -> Void)?
 
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        if Row(rawValue: indexPath.row) == .autoTranscribe {
-            let toggle = tableView.dequeueReusableCell(withIdentifier: "toggle", for: indexPath) as! ToggleSwitchCell
-            toggle.configure(title: "自动转文字", isOn: autoTranscribe?.get() ?? false)
-            toggle.onToggle = { [weak self] isOn in self?.autoTranscribe?.set(isOn) }
-            toggle.backgroundColor = Theme.backgroundTertiary
-            return toggle
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        view.accessibilityViewIsModal = true
+
+        let title = UILabel()
+        title.font = .preferredFont(forTextStyle: .headline)
+        title.text = "退出登录"
+        let message = UILabel()
+        message.font = .preferredFont(forTextStyle: .body)
+        message.text = "确定要退出当前账号吗？"
+        for label in [title, message] {
+            label.textAlignment = .center
+            label.numberOfLines = 0
+            label.adjustsFontForContentSizeCategory = true
+            label.textColor = Theme.textPrimary
         }
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell") ?? UITableViewCell(style: .default, reuseIdentifier: "cell")
-        // Match ToggleSwitchCell instead of relying on the OS's legacy-cell default font.
-        cell.textLabel?.font = .systemFont(ofSize: 16)
-        switch Row(rawValue: indexPath.row)! {
-        case .theme:
-            cell.textLabel?.text = "主题"
-            cell.textLabel?.textColor = Theme.textPrimary
-            cell.accessoryType = .disclosureIndicator
-        case .autoTranscribe: break
-        case .about:
-            cell.textLabel?.text = "关于"
-            cell.textLabel?.textColor = Theme.textPrimary
-            cell.accessoryType = .disclosureIndicator
-        case .logout:
-            cell.textLabel?.text = "退出登录"
-            cell.textLabel?.textColor = .systemRed
-            cell.accessoryType = .none
-        }
-        cell.backgroundColor = Theme.backgroundTertiary
-        return cell
+        let cancel = button("取消", background: Theme.backgroundTertiary, foreground: Theme.textPrimary)
+        cancel.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .primaryActionTriggered)
+        let confirm = button("确认退出", background: logoutRed, foreground: .white)
+        confirm.addAction(UIAction { [weak self] _ in
+            guard let self, !self.isBeingDismissed else { return }
+            self.dismiss(animated: true, completion: self.onConfirm)
+        }, for: .primaryActionTriggered)
+        let actions = UIStackView(arrangedSubviews: [cancel, confirm])
+        actions.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+        actions.distribution = .fillEqually
+        actions.spacing = 12
+        let card = UIStackView(arrangedSubviews: [title, message, actions])
+        card.axis = .vertical
+        card.spacing = 12
+        card.setCustomSpacing(24, after: message)
+        card.backgroundColor = Theme.popupCard
+        card.layer.cornerRadius = 18
+        card.isLayoutMarginsRelativeArrangement = true
+        card.directionalLayoutMargins = .init(top: 24, leading: 20, bottom: 20, trailing: 20)
+        card.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(card)
+        let width = card.widthAnchor.constraint(equalToConstant: 332)
+        width.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            card.widthAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.widthAnchor, constant: -32),
+            width
+        ])
     }
 
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: true)
-        switch Row(rawValue: indexPath.row)! {
-        case .theme: onThemeTapped?()
-        case .autoTranscribe: break
-        case .about: onAboutTapped?()
-        case .logout: logoutTapped()
-        }
+    override func accessibilityPerformEscape() -> Bool {
+        dismiss(animated: true)
+        return true
+    }
+
+    private func button(_ title: String, background: UIColor, foreground: UIColor) -> UIButton {
+        var config = UIButton.Configuration.filled()
+        config.title = title
+        config.baseBackgroundColor = background
+        config.baseForegroundColor = foreground
+        config.cornerStyle = .medium
+        let button = UIButton(configuration: config)
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
+        return button
     }
 }

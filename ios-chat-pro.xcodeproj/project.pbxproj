@@ -48,9 +48,11 @@
 		69EF37A971BD4922FA12CFC5 /* ComposerGlassBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9A174D70D323A3F9C1DE2E /* ComposerGlassBackgroundView.swift */; };
 		6DDC45A6F2C81844B6C084FF /* MainTabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F97F20C13CF16B06EED3A5 /* MainTabBarController.swift */; };
 		72DF9C8D9144BD29B958A810 /* CallRingtonePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD23AFE8191A4A283002338 /* CallRingtonePlayer.swift */; };
+		78AAAC3CC40EEA22334F33F1 /* changelog.json in Resources */ = {isa = PBXBuildFile; fileRef = C57BBA9FBEA38D00C9B243E1 /* changelog.json */; };
 		7AB9633A25E6AFDC3D82E429 /* ContactListCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8EB6D5DBC0051B5D576A085 /* ContactListCell.swift */; };
 		7E426BF80DDA471AFB6D3CA1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B32527AED5E034C0D3BC2B74 /* Assets.xcassets */; };
 		8671C543D4A6428B08FE1E74 /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6C28B7BC3F34AF2780264 /* LoginViewController.swift */; };
+		86FDF4944161957D9E62AECC /* SettingsLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BB2A466F11B8F6C40A2F3D /* SettingsLayout.swift */; };
 		890FAE1EC814F14A52439526 /* MyProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED7AD303D48EFB2741ED7BD /* MyProfileViewController.swift */; };
 		89142CAC9E61509A4F14C03A /* LocationMessageCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B151EC37B62DE68EFA590FB8 /* LocationMessageCell.swift */; };
 		8A18A4DF6E5D126E928AA9D8 /* MarkdownCodeBlockRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80C53C3D4D0F23E0F18D84E /* MarkdownCodeBlockRenderer.swift */; };
@@ -150,6 +152,7 @@
 		70F222396AF7C79B1E385A67 /* GroupNoticeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNoticeViewController.swift; sourceTree = "<group>"; };
 		71A8B15A7E069D34684A5286 /* TextSelectionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSelectionController.swift; sourceTree = "<group>"; };
 		767A2D49F043AA9A82A8FFFB /* EmojiPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPanelView.swift; sourceTree = "<group>"; };
+		77BB2A466F11B8F6C40A2F3D /* SettingsLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLayout.swift; sourceTree = "<group>"; };
 		78334B401B5DBB1CF612CF05 /* RemoveGroupMemberViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoveGroupMemberViewController.swift; sourceTree = "<group>"; };
 		783F647445420DE668035D28 /* ToggleSwitchCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToggleSwitchCell.swift; sourceTree = "<group>"; };
 		82A66CD515543FC918230A83 /* ConversationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationViewController.swift; sourceTree = "<group>"; };
@@ -169,6 +172,7 @@
 		B766EE90E234D3816221C5E5 /* ios-chat-pro */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ios-chat-pro"; path = .; sourceTree = SOURCE_ROOT; };
 		BBC2A561BBA6202E28B826DA /* TimeHeaderCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeHeaderCell.swift; sourceTree = "<group>"; };
 		BDF651A69DA130BE158D8EF1 /* FavGroupListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavGroupListViewController.swift; sourceTree = "<group>"; };
+		C57BBA9FBEA38D00C9B243E1 /* changelog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = changelog.json; sourceTree = "<group>"; };
 		CDD76938A53906E62E996690 /* GroupMemberGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupMemberGridView.swift; sourceTree = "<group>"; };
 		CE9A174D70D323A3F9C1DE2E /* ComposerGlassBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerGlassBackgroundView.swift; sourceTree = "<group>"; };
 		CEF4749B0FA1FE54BE243607 /* ServerInfoCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerInfoCardView.swift; sourceTree = "<group>"; };
@@ -245,6 +249,7 @@
 				0AD23AFE8191A4A283002338 /* CallRingtonePlayer.swift */,
 				433A3515C086B0178E667801 /* CallViewController.swift */,
 				5B6F41DEDAB57E7F88291C88 /* CameraCaptureViewController.swift */,
+				C57BBA9FBEA38D00C9B243E1 /* changelog.json */,
 				CE9A174D70D323A3F9C1DE2E /* ComposerGlassBackgroundView.swift */,
 				F8EB6D5DBC0051B5D576A085 /* ContactListCell.swift */,
 				8DFDF68D07E4AD79AFB0B169 /* ContactListViewController.swift */,
@@ -297,6 +302,7 @@
 				CEF4749B0FA1FE54BE243607 /* ServerInfoCardView.swift */,
 				528CE702B21F203ED9DC8960 /* ServerInfoViewController.swift */,
 				09E264C88708CED137CE8867 /* ServerNodePickerView.swift */,
+				77BB2A466F11B8F6C40A2F3D /* SettingsLayout.swift */,
 				85923E6E0B056A0DFB4951CC /* SettingsViewController.swift */,
 				2A868472B0D7644EECCB4752 /* SingleConversationInfoViewController.swift */,
 				3CE3F018CE1845A6A279978F /* SystemTipMessageCell.swift */,
@@ -336,6 +342,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 07A3CF973249BDBD1EE86227 /* Build configuration list for PBXNativeTarget "App" */;
 			buildPhases = (
+				5D9F3D2CA48A0D8F43767575 /* Validate changelog */,
 				71F950F238A7BB4F7FCE8DCB /* Sources */,
 				6EA322D08C48B2BE2885E684 /* Resources */,
 				43E3D850756CF089735EB298 /* Frameworks */,
@@ -403,12 +410,35 @@
 			buildActionMask = 2147483647;
 			files = (
 				7E426BF80DDA471AFB6D3CA1 /* Assets.xcassets in Resources */,
+				78AAAC3CC40EEA22334F33F1 /* changelog.json in Resources */,
 				2E76E04DF1A447C0359BFE8B /* incoming_call_ring.mp3 in Resources */,
 				9B0FFBBEF0E3D5E0E25CF019 /* outgoing_call_ring.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5D9F3D2CA48A0D8F43767575 /* Validate changelog */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Validate changelog";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "python3 \"$SRCROOT/Scripts/validate-changelog.py\"";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		71F950F238A7BB4F7FCE8DCB /* Sources */ = {
@@ -476,6 +506,7 @@
 				EC9BFF9BDF5F7CE9E289DF1F /* ServerInfoCardView.swift in Sources */,
 				F49C5688ADA7DC67A06C529E /* ServerInfoViewController.swift in Sources */,
 				52B4F0690E1E1CDC8B8CBA7D /* ServerNodePickerView.swift in Sources */,
+				86FDF4944161957D9E62AECC /* SettingsLayout.swift in Sources */,
 				20975C9275A5F1A2D28AB36B /* SettingsViewController.swift in Sources */,
 				17CC56837FF685D1854C1F77 /* SingleConversationInfoViewController.swift in Sources */,
 				364E10AD59CD0F1727BB41EA /* SystemTipMessageCell.swift in Sources */,

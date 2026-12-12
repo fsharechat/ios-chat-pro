@@ -4,7 +4,7 @@ import AppCore
 
 final class ThemeViewController: UIViewController {
     private let store: ThemePreferenceStore
-    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+    private var choices: [ThemeMode: (row: UIView, check: UIImageView)] = [:]
 
     private static let titles: [ThemeMode: String] = [.light: "浅色", .dark: "深色", .system: "跟随系统"]
 
@@ -24,40 +24,36 @@ final class ThemeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Theme.backgroundPrimary
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.backgroundColor = Theme.backgroundSecondary
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(tableView)
-        NSLayoutConstraint.activate([
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.topAnchor.constraint(equalTo: view.topAnchor),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-        ])
-    }
-}
-
-extension ThemeViewController: UITableViewDataSource, UITableViewDelegate {
-    func numberOfSections(in tableView: UITableView) -> Int { 1 }
-
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { ThemeMode.allCases.count }
-
-    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "cell") ?? UITableViewCell(style: .default, reuseIdentifier: "cell")
-        let mode = ThemeMode.allCases[indexPath.row]
-        cell.textLabel?.text = Self.titles[mode]
-        cell.textLabel?.textColor = Theme.textPrimary
-        cell.accessoryType = (mode == store.mode) ? .checkmark : .none
-        cell.backgroundColor = Theme.backgroundTertiary
-        return cell
+        let stack = SettingsLayout.installStack(in: view)
+        let options = SettingsLayout.card()
+        stack.addArrangedSubview(options)
+        for mode in ThemeMode.allCases {
+            let icon: String
+            let color: UIColor
+            switch mode {
+            case .light: (icon, color) = ("sun.max.fill", .systemOrange)
+            case .dark: (icon, color) = ("moon.fill", .systemIndigo)
+            case .system: (icon, color) = ("circle.lefthalf.filled", Theme.accent)
+            }
+            let check = UIImageView(image: UIImage(systemName: "checkmark"))
+            check.tintColor = Theme.accent
+            let row = SettingsLayout.row(Self.titles[mode]!, icon: icon, color: color, accessory: check) { [weak self] in
+                guard let self else { return }
+                self.store.mode = mode
+                self.refreshSelection()
+                self.onModeChanged?(mode)
+            }
+            choices[mode] = (row, check)
+            SettingsLayout.addRow(row, to: options)
+        }
+        refreshSelection()
     }
 
-    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        let mode = ThemeMode.allCases[indexPath.row]
-        store.mode = mode
-        tableView.reloadData()
-        onModeChanged?(mode)
+    private func refreshSelection() {
+        for (mode, choice) in choices {
+            let selected = mode == store.mode
+            choice.check.isHidden = !selected
+            choice.row.accessibilityTraits = selected ? [.button, .selected] : .button
+        }
     }
 }

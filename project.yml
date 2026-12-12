@@ -44,8 +44,8 @@ targets:
         NSLocationWhenInUseUsageDescription: "需要获取您的位置以发送位置消息"
         NSPhotoLibraryAddUsageDescription: "保存图片或视频到相册"
         # 版本号与 Android 客户端命名规则一致：versionName / versionCode（如 2.0.17 / 20017）
-        CFBundleShortVersionString: "2.0.21"
-        CFBundleVersion: "20021"
+        CFBundleShortVersionString: "2.0.22"
+        CFBundleVersion: "20022"
         CFBundleDisplayName: "飞享IM"
         CFBundleName: "飞享IM"
         # 声明 App 只支持简体中文。没有这一项时 bundle 的 preferredLocalizations
@@ -60,6 +60,10 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: S9PWD6X38T
+    preBuildScripts:
+      - name: Validate changelog
+        script: python3 "$SRCROOT/Scripts/validate-changelog.py"
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: IMCore
         product: IMClient
