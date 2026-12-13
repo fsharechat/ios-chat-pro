@@ -4,6 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **语言约定：** 所有回复统一使用中文。
 
+## 每次更新必查：版本号与本地更新日志
+
+每次更新 iOS 应用时，提交或交付前逐项检查：
+
+1. 对照本次改动和上一版日志，检查 `project.yml` 中的 `CFBundleShortVersionString` 与 `CFBundleVersion`。发布新版本时同步递增版本号和构建号。
+2. 在 `App/changelog.json` 顶部记录当前版本的 `versionName`、`versionCode`、日期和用户可见的变化。按 `add`、`improve`、`fix` 分类。同一版本继续修改时补充已有条目，保留历史记录。
+3. 修改版本后运行 `bash Scripts/generate-xcodeproj.sh`，核对生成的 `App/Info.plist` 与工程配置、日志首条的版本号和构建号一致。
+4. 每次运行 `CONFIGURATION=Release python3 Scripts/validate-changelog.py`，修复校验错误后再交付。Debug 构建只会对日志错误发出警告。
+5. 版本提交沿用 `[版本号][构建号]中文更新摘要` 格式，例如 `[2.0.23][20023]统一个人页面与弹框样式，优化输入体验`。提交前核对两个编号与本地更新日志一致。
+
 ## 构建与运行
 
 ### 生成 Xcode 工程
