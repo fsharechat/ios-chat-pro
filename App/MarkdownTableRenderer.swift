@@ -45,7 +45,7 @@ enum MarkdownTableRenderer {
 
         var heights: [CGFloat] = []
         for row in tableRows {
-            var height = UIFont.systemFont(ofSize: fontSize).lineHeight + 2 * cellPaddingV
+            var height = UIFont.rounded(ofSize: fontSize).lineHeight + 2 * cellPaddingV
             for (column, cell) in row.cells.enumerated() {
                 let bounded = cell.boundingRect(
                     with: CGSize(width: widths[column] - 2 * cellPaddingH, height: .greatestFiniteMagnitude),

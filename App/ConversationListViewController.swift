@@ -2,11 +2,28 @@
 import UIKit
 import Combine
 import IMKit
+import IMStorage
 
 final class ConversationListViewController: UIViewController {
     private let viewModel: ConversationListViewModel
     private var cancellables = Set<AnyCancellable>()
-    private var dataSource: UITableViewDiffableDataSource<Int, ConversationRow>!
+    /// 列表项身份只取会话主键，置顶 / 免打扰 / 新消息等内容变化走 reconfigure
+    /// 原地刷新同一个 cell；若用整个 `ConversationRow` 做身份，任一字段变化都会
+    /// 变成删除 + 插入，cell 被替换导致名称闪一下。
+    private struct RowKey: Hashable {
+        let conversationType: ConversationType
+        let target: String
+        let line: Int
+
+        init(_ row: ConversationRow) {
+            conversationType = row.conversationType
+            target = row.target
+            line = row.line
+        }
+    }
+
+    private var dataSource: UITableViewDiffableDataSource<Int, RowKey>!
+    private var rowsByKey: [RowKey: ConversationRow] = [:]
 
     private let tableView = UITableView()
 
@@ -51,7 +68,7 @@ final class ConversationListViewController: UIViewController {
         tableView.delegate = self
         tableView.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(rowLongPressed(_:))))
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.showsVerticalScrollIndicator = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -67,9 +84,9 @@ final class ConversationListViewController: UIViewController {
     }
 
     private func configureDataSource() {
-        dataSource = UITableViewDiffableDataSource<Int, ConversationRow>(tableView: tableView) { tableView, indexPath, row in
+        dataSource = UITableViewDiffableDataSource<Int, RowKey>(tableView: tableView) { [weak self] tableView, indexPath, key in
             let cell = tableView.dequeueReusableCell(withIdentifier: ConversationListCell.reuseIdentifier, for: indexPath) as! ConversationListCell
-            cell.configure(with: row)
+            if let row = self?.rowsByKey[key] { cell.configure(with: row) }
             return cell
         }
     }
@@ -78,9 +95,22 @@ final class ConversationListViewController: UIViewController {
         viewModel.$rows
             .sink { [weak self] rows in
                 guard let self else { return }
-                var snapshot = NSDiffableDataSourceSnapshot<Int, ConversationRow>()
+                let oldRows = self.rowsByKey
+                var newRows: [RowKey: ConversationRow] = [:]
+                var keys: [RowKey] = []
+                for row in rows {
+                    let key = RowKey(row)
+                    // 防御：同一会话重复出现时只取第一条，diffable 不允许重复标识。
+                    guard newRows[key] == nil else { continue }
+                    newRows[key] = row
+                    keys.append(key)
+                }
+                self.rowsByKey = newRows
+                var snapshot = NSDiffableDataSourceSnapshot<Int, RowKey>()
                 snapshot.appendSections([0])
-                snapshot.appendItems(rows, toSection: 0)
+                snapshot.appendItems(keys, toSection: 0)
+                let changed = keys.filter { oldRows[$0] != nil && oldRows[$0] != newRows[$0] }
+                if !changed.isEmpty { snapshot.reconfigureItems(changed) }
                 // 微信风格：来新消息/顺序变化直接刷新，不带切换动画。
                 self.dataSource.apply(snapshot, animatingDifferences: false)
             }
@@ -101,7 +131,7 @@ extension ConversationListViewController: TabSwipeAdapting {
 extension ConversationListViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard let row = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard let key = dataSource.itemIdentifier(for: indexPath), let row = rowsByKey[key] else { return }
         onConversationSelected?(row)
     }
 
@@ -111,7 +141,8 @@ private extension ConversationListViewController {
     @objc func rowLongPressed(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began,
               let indexPath = tableView.indexPathForRow(at: recognizer.location(in: tableView)),
-              let row = dataSource.itemIdentifier(for: indexPath),
+              let key = dataSource.itemIdentifier(for: indexPath),
+              let row = rowsByKey[key],
               let hostView = navigationController?.view else { return }
         let anchorRect = tableView.convert(tableView.rectForRow(at: indexPath), to: hostView)
         PlusMenuView.show(in: hostView, anchorRect: anchorRect, items: makeMenuItems(for: row))

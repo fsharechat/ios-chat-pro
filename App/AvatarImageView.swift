@@ -23,7 +23,7 @@ final class AvatarImageView: UIImageView {
 
         initialsLabel.textAlignment = .center
         initialsLabel.textColor = Theme.textPrimary
-        initialsLabel.font = .systemFont(ofSize: 16, weight: .medium)
+        initialsLabel.font = .rounded(ofSize: 17, weight: .heavy)
         initialsLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(initialsLabel)
         NSLayoutConstraint.activate([
@@ -35,13 +35,24 @@ final class AvatarImageView: UIImageView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// 没有头像时的扁平色块（DESIGN.md：flat geometric cover art）：按昵称稳定地
+    /// 取光谱中的一色；金 / 橙底上用暖黑字，其余用奶油白字。
+    private func applyPlaceholderColor(for displayName: String) {
+        let hash = displayName.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
+        let index = Int(hash % UInt32(Ember.spectrum.count))
+        backgroundColor = Ember.spectrum[index]
+        initialsLabel.textColor = index >= 3 ? Ember.Night.canvas : Ember.Night.text
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.width / 2
+        initialsLabel.font = .rounded(ofSize: max(12, bounds.width * 0.38), weight: .heavy)
     }
 
     func setAvatar(urlString: String?, displayName: String) {
         initialsLabel.text = String(displayName.prefix(1)).uppercased()
+        applyPlaceholderColor(for: displayName)
 
         // Reconfiguring with the same URL while the real image is already on
         // screen (e.g. a multi-select cell redrawn just to toggle its

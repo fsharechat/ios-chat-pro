@@ -19,8 +19,8 @@ final class GroupNoticeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        textView.font = .systemFont(ofSize: 16)
+        view.backgroundColor = Theme.backgroundPrimary
+        textView.font = .rounded(ofSize: 16)
         textView.text = initialNotice?.isEmpty == false ? initialNotice : "暂无公告"
         textView.textColor = initialNotice?.isEmpty == false ? Theme.textPrimary : Theme.textSecondary
         isShowingPlaceholder = !(initialNotice?.isEmpty == false)

@@ -36,7 +36,7 @@ final class MessageStatusIndicatorView: UIView {
         layer.addSublayer(ringLayer)
 
         retryButton.setImage(UIImage(systemName: "exclamationmark.circle.fill"), for: .normal)
-        retryButton.tintColor = .systemRed
+        retryButton.tintColor = Theme.destructive
         retryButton.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
         retryButton.translatesAutoresizingMaskIntoConstraints = false
         addSubview(retryButton)

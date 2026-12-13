@@ -66,7 +66,7 @@ final class ContactListViewController: UIViewController {
         groupEntryView.onTapped = { [weak self] in self?.onGroupEntryTapped?() }
 
         let separator = UIView()
-        separator.backgroundColor = Theme.backgroundTertiary
+        separator.backgroundColor = .clear
         separator.translatesAutoresizingMaskIntoConstraints = false
 
         newFriendsEntryView.translatesAutoresizingMaskIntoConstraints = false
@@ -105,7 +105,7 @@ final class ContactListViewController: UIViewController {
         tableView.register(ContactListCell.self, forCellReuseIdentifier: ContactListCell.reuseIdentifier)
         tableView.delegate = self
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         applySectionIndexVisibility()
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -166,6 +166,16 @@ extension ContactListViewController: TabSwipeAdapting {
 }
 
 extension ContactListViewController: UITableViewDelegate {
+    /// A-Z 分组标题：Ember eyebrow（11pt / 700 / +1.4 字距，次要色），canvas 底。
+    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+        guard let header = view as? UITableViewHeaderFooterView else { return }
+        var background = UIBackgroundConfiguration.clear()
+        background.backgroundColor = Theme.backgroundPrimary
+        header.backgroundConfiguration = background
+        header.textLabel?.font = Ember.Typography.eyebrow.font
+        header.textLabel?.textColor = Theme.textSecondary
+    }
+
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         guard let row = dataSource.itemIdentifier(for: indexPath) else { return }

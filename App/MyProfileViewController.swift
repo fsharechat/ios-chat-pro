@@ -36,7 +36,7 @@ final class MyProfileViewController: UIViewController {
         let options = SettingsLayout.card()
         stack.addArrangedSubview(options)
         let nickname = UILabel()
-        nickname.font = .preferredFont(forTextStyle: .body)
+        nickname.font = .roundedPreferred(forTextStyle: .body)
         nickname.adjustsFontForContentSizeCategory = true
         nickname.textColor = Theme.textSecondary
         nickname.textAlignment = .right
@@ -49,7 +49,7 @@ final class MyProfileViewController: UIViewController {
             self?.editDisplayNameTapped()
         }
         SettingsLayout.addRow(nameRow, to: options)
-        SettingsLayout.addRow(SettingsLayout.navigationRow("我的二维码", icon: "qrcode", color: .systemGreen) { [weak self] in
+        SettingsLayout.addRow(SettingsLayout.navigationRow("我的二维码", icon: "qrcode", color: Theme.orange) { [weak self] in
             guard let self else { return }
             self.navigationController?.pushViewController(MyQRCodeViewController(uid: self.viewModel.myUid), animated: true)
         }, to: options)

@@ -115,7 +115,7 @@ final class ScanQRCodeViewController: UIViewController {
         view.addSubview(frameView)
 
         hintLabel.text = "将二维码放入框内,即可自动扫描"
-        hintLabel.font = .systemFont(ofSize: 13)
+        hintLabel.font = .rounded(ofSize: 13)
         hintLabel.textColor = UIColor.white.withAlphaComponent(0.8)
         hintLabel.textAlignment = .center
         hintLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -137,10 +137,10 @@ final class ScanQRCodeViewController: UIViewController {
         deniedLabel.numberOfLines = 0
         deniedLabel.textAlignment = .center
         deniedLabel.textColor = .white
-        deniedLabel.font = .systemFont(ofSize: 15)
+        deniedLabel.font = .rounded(ofSize: 15)
         let settingsButton = UIButton(type: .system)
         settingsButton.setTitle("去设置", for: .normal)
-        settingsButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        settingsButton.titleLabel?.font = .rounded(ofSize: 16, weight: .medium)
         settingsButton.addTarget(self, action: #selector(openSettingsTapped), for: .touchUpInside)
         deniedStack.axis = .vertical
         deniedStack.spacing = 16

@@ -67,12 +67,12 @@ enum MarkdownRenderer {
             appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: size, forceBold: true)
         case .bullet(let spans):
             result.append(NSAttributedString(string: "• ", attributes: [
-                .font: UIFont.systemFont(ofSize: baseFontSize), .foregroundColor: textColor,
+                .font: UIFont.rounded(ofSize: baseFontSize), .foregroundColor: textColor,
             ]))
             appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         case .ordered(let number, let spans):
             result.append(NSAttributedString(string: "\(number). ", attributes: [
-                .font: UIFont.systemFont(ofSize: baseFontSize), .foregroundColor: textColor,
+                .font: UIFont.rounded(ofSize: baseFontSize), .foregroundColor: textColor,
             ]))
             appendSpans(spans, to: result, color: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, size: baseFontSize)
         case .quote(let spans):
@@ -88,7 +88,7 @@ enum MarkdownRenderer {
             result.append(NSAttributedString(attachment: attachment))
         case .divider:
             result.append(NSAttributedString(string: "───", attributes: [
-                .font: UIFont.systemFont(ofSize: baseFontSize),
+                .font: UIFont.rounded(ofSize: baseFontSize),
                 .foregroundColor: textColor.withAlphaComponent(0.4),
             ]))
         case .table(let alignments, let header, let rows):
@@ -169,7 +169,7 @@ enum MarkdownRenderer {
         var traits: UIFontDescriptor.SymbolicTraits = []
         if bold { traits.insert(.traitBold) }
         if italic { traits.insert(.traitItalic) }
-        let base = UIFont.systemFont(ofSize: size)
+        let base = UIFont.rounded(ofSize: size)
         guard !traits.isEmpty, let descriptor = base.fontDescriptor.withSymbolicTraits(traits) else {
             return base
         }

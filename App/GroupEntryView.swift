@@ -11,7 +11,7 @@ final class GroupEntryView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = Theme.backgroundSecondary
+        backgroundColor = Theme.backgroundPrimary
         layoutViews()
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap)))
     }
@@ -20,20 +20,20 @@ final class GroupEntryView: UIView {
     required init?(coder: NSCoder) { fatalError() }
 
     private func layoutViews() {
-        iconBackgroundView.backgroundColor = Theme.link
-        iconBackgroundView.layer.cornerRadius = 8
+        iconBackgroundView.backgroundColor = Theme.violet
+        iconBackgroundView.layer.cornerRadius = 12
         iconBackgroundView.translatesAutoresizingMaskIntoConstraints = false
 
-        iconImageView.tintColor = Theme.textOnAccent
+        iconImageView.tintColor = Ember.Night.text
         iconImageView.contentMode = .scaleAspectFit
         iconImageView.translatesAutoresizingMaskIntoConstraints = false
 
         titleLabel.text = "群聊"
-        titleLabel.font = .systemFont(ofSize: 16, weight: .regular)
+        titleLabel.font = Ember.Typography.rowTitle.font
         titleLabel.textColor = Theme.textPrimary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        chevronImageView.tintColor = Theme.backgroundTertiary
+        chevronImageView.tintColor = Theme.textSecondary
         chevronImageView.contentMode = .scaleAspectFit
         chevronImageView.translatesAutoresizingMaskIntoConstraints = false
 

@@ -120,10 +120,10 @@ private final class EmojiCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        label.font = .systemFont(ofSize: 26)
+        label.font = .rounded(ofSize: 26)
         label.textAlignment = .center
         deleteLabel.text = "⌫"
-        deleteLabel.font = .systemFont(ofSize: 20)
+        deleteLabel.font = .rounded(ofSize: 20)
         deleteLabel.textAlignment = .center
         deleteLabel.textColor = Theme.textSecondary
         for v in [label, deleteLabel] {

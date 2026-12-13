@@ -58,6 +58,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = rootViewController()
         window.overrideUserInterfaceStyle = themePreferenceStore.mode.userInterfaceStyle
+        // 系统按钮、选中光标等默认 tint 统一为 Ember 金色，不再出现系统蓝。
+        window.tintColor = Theme.accent
         wireCallManagerIfReady()
         window.makeKeyAndVisible()
         self.window = window

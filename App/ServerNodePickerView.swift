@@ -23,12 +23,12 @@ final class ServerNodePickerView: UIView {
 
         let titleLabel = UILabel()
         titleLabel.text = "选择连接服务"
-        titleLabel.font = .systemFont(ofSize: 18, weight: .semibold)
+        titleLabel.font = .rounded(ofSize: 18, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
 
         let metricHintLabel = UILabel()
         metricHintLabel.text = "建连耗时"
-        metricHintLabel.font = .systemFont(ofSize: 12)
+        metricHintLabel.font = .rounded(ofSize: 12)
         metricHintLabel.textColor = Theme.textSecondary
 
         let titleRow = UIStackView(arrangedSubviews: [titleLabel, UIView(), metricHintLabel])
@@ -111,10 +111,10 @@ final class ServerNodePickerView: UIView {
     private static func makeButton(title: String, primary: Bool) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
-        button.backgroundColor = primary ? Theme.accent : Theme.backgroundSecondary
+        button.titleLabel?.font = Ember.Typography.button.font
+        button.backgroundColor = primary ? Theme.accent : Theme.backgroundTertiary
         button.setTitleColor(primary ? Theme.textOnAccent : Theme.textPrimary, for: .normal)
-        button.layer.cornerRadius = Theme.cardCornerRadius
+        button.layer.cornerRadius = 22
         button.translatesAutoresizingMaskIntoConstraints = false
         button.heightAnchor.constraint(equalToConstant: 44).isActive = true
         return button
@@ -143,12 +143,12 @@ private final class NodeRow: UIControl {
 
         let titleLabel = UILabel()
         titleLabel.text = title
-        titleLabel.font = .systemFont(ofSize: 15)
+        titleLabel.font = .rounded(ofSize: 15)
         titleLabel.textColor = Theme.textPrimary
 
         let subtitleLabel = UILabel()
         subtitleLabel.text = subtitle
-        subtitleLabel.font = .systemFont(ofSize: 12)
+        subtitleLabel.font = .rounded(ofSize: 12)
         subtitleLabel.textColor = Theme.textSecondary
         subtitleLabel.adjustsFontSizeToFitWidth = true
         subtitleLabel.minimumScaleFactor = 0.7
@@ -157,7 +157,7 @@ private final class NodeRow: UIControl {
         textStack.axis = .vertical
         textStack.spacing = 2
 
-        latencyLabel.font = .systemFont(ofSize: 14)
+        latencyLabel.font = .rounded(ofSize: 14)
         latencyLabel.textColor = Theme.textSecondary
         latencyLabel.textAlignment = .right
         latencyLabel.setContentCompressionResistancePriority(.required, for: .horizontal)

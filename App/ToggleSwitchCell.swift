@@ -12,7 +12,7 @@ final class ToggleSwitchCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
-        titleLabel.font = .systemFont(ofSize: 16)
+        titleLabel.font = .rounded(ofSize: 16)
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         toggle.translatesAutoresizingMaskIntoConstraints = false
         toggle.addTarget(self, action: #selector(switchChanged), for: .valueChanged)

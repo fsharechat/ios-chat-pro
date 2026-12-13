@@ -151,7 +151,7 @@ final class SelectionHandleView: UIView {
     private static let knobDiameter: CGFloat = 14
     private static let touchSize: CGFloat = 44
 
-    var color: UIColor = .systemGreen {
+    var color: UIColor = Theme.textSelectionHandle {
         didSet { knob.backgroundColor = color }
     }
 

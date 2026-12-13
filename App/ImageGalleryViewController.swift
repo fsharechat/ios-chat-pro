@@ -60,7 +60,7 @@ final class ImageGalleryViewController: UIViewController {
         pageViewController.didMove(toParent: self)
 
         pageLabel.textColor = .white
-        pageLabel.font = .systemFont(ofSize: 15)
+        pageLabel.font = .rounded(ofSize: 15)
         pageLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(pageLabel)
 

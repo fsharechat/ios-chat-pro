@@ -26,7 +26,7 @@ final class ExtPanelView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = Theme.backgroundSecondary
-        layer.cornerRadius = 22
+        layer.cornerRadius = Ember.Radius.card
         layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         clipsToBounds = true
         let scroll = UIScrollView()
@@ -86,9 +86,9 @@ final class ExtPanelView: UIView {
         container.accessibilityTraits = .button
         let button = UIButton(type: .system)
         button.setImage(UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 25)), for: .normal)
-        button.tintColor = Theme.accent
+        button.tintColor = Theme.orange
         button.backgroundColor = Theme.popupCard
-        button.layer.cornerRadius = 16
+        button.layer.cornerRadius = Ember.Radius.tile
         button.isAccessibilityElement = false
         button.isUserInteractionEnabled = false
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -98,7 +98,7 @@ final class ExtPanelView: UIView {
         ])
         let label = UILabel()
         label.text = title
-        label.font = .preferredFont(forTextStyle: .caption1)
+        label.font = .roundedPreferred(forTextStyle: .caption1)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = Theme.textPrimary
         label.numberOfLines = 0

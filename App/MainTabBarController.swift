@@ -117,6 +117,10 @@ final class MainTabBarController: UITabBarController {
     /// 悬浮玻璃底栏，取代系统 tabBar（后者常驻隐藏）。
     private let glassTabBar = GlassTabBar()
 
+    /// 底栏下方的实心 canvas 地板，顶部 26pt 渐隐，列表内容不会从胶囊两侧透出
+    /// （DESIGN.md §4：bottom stack sits on a solid canvas floor with a 26pt fade）。
+    private let tabFloorView = TabFloorView()
+
     /// 未读角标。系统 tabBar 隐藏后 `tabBarItem.badgeValue` 不再有人显示，
     /// 角标改由这里写到玻璃底栏上。
     func setBadge(_ text: String?, forTabAt index: Int) {
@@ -191,6 +195,8 @@ final class MainTabBarController: UITabBarController {
 
     private func setupGlassTabBar() {
         glassTabBar.onSelect = { [weak self] index in self?.glassTabBarSelected(index) }
+        tabFloorView.isUserInteractionEnabled = false
+        view.addSubview(tabFloorView)
         view.addSubview(glassTabBar)
     }
 
@@ -202,11 +208,14 @@ final class MainTabBarController: UITabBarController {
         let width = min(view.bounds.width - Self.glassTabBarSideMargin * 2, 420)
         glassTabBar.bounds.size = CGSize(width: width, height: GlassTabBar.height)
         glassTabBar.center = CGPoint(x: view.bounds.midX, y: view.bounds.maxY - glassTabBarBottomGap - GlassTabBar.height / 2)
+        let floorTop = glassTabBar.center.y - GlassTabBar.height / 2 - TabFloorView.fadeHeight
+        tabFloorView.frame = CGRect(x: 0, y: floorTop, width: view.bounds.width, height: view.bounds.maxY - floorTop)
+        view.bringSubviewToFront(tabFloorView)
         view.bringSubviewToFront(glassTabBar)
         applyGlassTabBarInsets()
     }
 
-    private static let glassTabBarSideMargin: CGFloat = 20
+    private static let glassTabBarSideMargin: CGFloat = Ember.Spacing.margin
 
     /// 底栏与屏幕底边的距离：有 Home 指示条的机型压进安全区一部分（悬浮在指示条
     /// 上方），老机型留一点边距。
@@ -273,6 +282,7 @@ final class MainTabBarController: UITabBarController {
     private func setGlassTabBarHidden(_ hidden: Bool, coordinator: UIViewControllerTransitionCoordinator?) {
         let apply: (Bool) -> Void = { hidden in
             self.glassTabBar.alpha = hidden ? 0 : 1
+            self.tabFloorView.alpha = hidden ? 0 : 1
             self.glassTabBar.transform = hidden ? CGAffineTransform(translationX: 0, y: 24) : .identity
         }
         glassTabBar.isUserInteractionEnabled = !hidden
@@ -591,5 +601,41 @@ private final class TabSlideAnimator: NSObject, UIViewControllerAnimatedTransiti
             context.completeTransition(!context.transitionWasCancelled)
             self.onTransitionEnd()
         }
+    }
+}
+
+/// 底栏地板：顶部 `fadeHeight` 从透明渐变到 canvas，其下为实心 canvas。
+private final class TabFloorView: UIView {
+    static let fadeHeight: CGFloat = 26
+
+    private let gradient = CAGradientLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        layer.addSublayer(gradient)
+        updateColors()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        gradient.frame = bounds
+        let fadeEnd = bounds.height > 0 ? Self.fadeHeight / bounds.height : 0
+        gradient.locations = [0, NSNumber(value: Double(fadeEnd)), 1]
+        CATransaction.commit()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateColors()
+    }
+
+    private func updateColors() {
+        let canvas = Theme.backgroundPrimary.resolvedColor(with: traitCollection)
+        gradient.colors = [canvas.withAlphaComponent(0).cgColor, canvas.cgColor, canvas.cgColor]
     }
 }

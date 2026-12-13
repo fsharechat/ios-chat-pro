@@ -12,7 +12,10 @@ final class LoginViewController: UIViewController {
     private let phoneField = UITextField()
     private let codeField = UITextField()
     private let requestCodeButton = UIButton(type: .system)
-    private let loginButton = UIButton(type: .system)
+    private let loginButton = AmberButton(title: "登录")
+    /// 登录页的丝带舞台（本页唯一的 ribbon field），占顶部约 46% 高度。
+    private let ribbonField = RibbonFieldView()
+    private let eyebrowLabel = EyebrowLabel(text: "飞享IM · 即时通讯", glass: true, color: Ember.Night.text)
     private let errorLabel = UILabel()
     private let activityIndicator = UIActivityIndicatorView(style: .medium)
     private let formStack = UIStackView()
@@ -28,6 +31,8 @@ final class LoginViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // 登录页是品牌舞台，按设计稿固定暗色（暖黑 + 熔岩丝带），不随主题切换。
+        overrideUserInterfaceStyle = .dark
         view.backgroundColor = Theme.backgroundPrimary
         layoutViews()
         bindViewModel()
@@ -53,43 +58,63 @@ final class LoginViewController: UIViewController {
     }
 
     private func layoutViews() {
+        ribbonField.seed = 2.3
+        ribbonField.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(ribbonField)
+        eyebrowLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(eyebrowLabel)
+
         logoImageView.image = UIImage(named: "LoginLogo")
         logoImageView.contentMode = .scaleAspectFit
-        logoImageView.layer.cornerRadius = Theme.cardCornerRadius
+        logoImageView.layer.cornerRadius = Ember.Radius.tile
+        logoImageView.layer.cornerCurve = .continuous
         logoImageView.layer.masksToBounds = true
         logoImageView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(logoImageView)
 
-        titleLabel.text = "登录"
-        titleLabel.font = .systemFont(ofSize: 28, weight: .semibold)
-        titleLabel.textColor = Theme.textPrimary
-        titleLabel.textAlignment = .center
+        titleLabel.attributedText = NSAttributedString(
+            string: "欢迎回来", attributes: Ember.Typography.display.attributes(color: Theme.textPrimary))
+        titleLabel.textAlignment = .left
 
-        phoneField.placeholder = "手机号/邮箱"
+        Self.styleField(phoneField, placeholder: "手机号/邮箱")
         phoneField.keyboardType = .default
         phoneField.autocapitalizationType = .none
-        phoneField.borderStyle = .roundedRect
         phoneField.addTarget(self, action: #selector(phoneFieldChanged), for: .editingChanged)
 
-        codeField.placeholder = "验证码"
+        Self.styleField(codeField, placeholder: "验证码")
         codeField.keyboardType = .numberPad
-        codeField.borderStyle = .roundedRect
+        codeField.font = Ember.Typography.button.font.monospacedDigits
         codeField.addTarget(self, action: #selector(codeFieldChanged), for: .editingChanged)
 
+        // 次要按钮：surface 胶囊 + 金色字（chip 样式），倒计时用等宽数字。
+        var codeConfig = UIButton.Configuration.filled()
+        codeConfig.background.backgroundColor = Theme.surface
+        codeConfig.baseForegroundColor = Theme.gold
+        codeConfig.cornerStyle = .capsule
+        codeConfig.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)
+        codeConfig.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = Ember.Typography.chip.font.monospacedDigits
+            return attributes
+        }
+        requestCodeButton.configuration = codeConfig
+        requestCodeButton.configurationUpdateHandler = { button in
+            button.alpha = button.isEnabled ? 1 : 0.5
+        }
         requestCodeButton.setTitle("获取验证码", for: .normal)
+        requestCodeButton.setContentHuggingPriority(.required, for: .horizontal)
+        requestCodeButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         requestCodeButton.addTarget(self, action: #selector(requestCodeTapped), for: .touchUpInside)
 
         let codeRow = UIStackView(arrangedSubviews: [codeField, requestCodeButton])
         codeRow.axis = .horizontal
-        codeRow.spacing = Theme.standardSpacing
+        codeRow.spacing = Ember.Spacing.tileGap
 
-        loginButton.setTitle("登录", for: .normal)
-        loginButton.setTitleColor(Theme.textOnAccent, for: .normal)
-        loginButton.backgroundColor = Theme.accent
-        loginButton.layer.cornerRadius = Theme.cardCornerRadius
         loginButton.addTarget(self, action: #selector(loginTapped), for: .touchUpInside)
 
-        errorLabel.textColor = .systemRed
+        activityIndicator.color = Theme.gold
+        errorLabel.font = Ember.Typography.meta.font
+        errorLabel.textColor = Theme.destructive
         errorLabel.numberOfLines = 0
         errorLabel.isHidden = true
 
@@ -100,26 +125,40 @@ final class LoginViewController: UIViewController {
         formStack.addArrangedSubview(activityIndicator)
         formStack.addArrangedSubview(errorLabel)
         formStack.axis = .vertical
-        formStack.spacing = Theme.standardSpacing
+        formStack.spacing = Ember.Spacing.rowGap
+        formStack.setCustomSpacing(Ember.Spacing.sectionTop - 4, after: titleLabel)
+        formStack.setCustomSpacing(Ember.Spacing.sectionTop - 4, after: codeRow)
         formStack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(formStack)
 
-        formStackCenterYConstraint = formStack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor)
+        // 表单整体略低于居中，标题落在丝带遮罩的暗部。
+        formStackCenterYConstraint = formStack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor, constant: 40)
 
         NSLayoutConstraint.activate([
             // Anchored independently near the top (not part of `formStack`)
             // so it uses the blank space above the vertically-centered form
             // instead of sitting glued to the title — see login page review
             // 2026-07-14.
-            logoImageView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 64),
-            logoImageView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            logoImageView.widthAnchor.constraint(equalToConstant: 80),
-            logoImageView.heightAnchor.constraint(equalToConstant: 80),
+            // 丝带舞台铺到状态栏下方。
+            ribbonField.topAnchor.constraint(equalTo: view.topAnchor),
+            ribbonField.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            ribbonField.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            ribbonField.heightAnchor.constraint(equalTo: view.heightAnchor, multiplier: 0.46),
+
+            eyebrowLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+            eyebrowLabel.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+
+            logoImageView.topAnchor.constraint(equalTo: eyebrowLabel.bottomAnchor, constant: 40),
+            logoImageView.leadingAnchor.constraint(equalTo: formStack.leadingAnchor),
+            logoImageView.widthAnchor.constraint(equalToConstant: 72),
+            logoImageView.heightAnchor.constraint(equalToConstant: 72),
 
             formStack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
             formStack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
             formStackCenterYConstraint,
-            loginButton.heightAnchor.constraint(equalToConstant: 48),
+            phoneField.heightAnchor.constraint(equalToConstant: 52),
+            codeField.heightAnchor.constraint(equalToConstant: 52),
+            loginButton.heightAnchor.constraint(equalToConstant: 52),
         ])
     }
 
@@ -140,7 +179,7 @@ final class LoginViewController: UIViewController {
         let overlap = formStack.frame.maxY - keyboardFrameInView.minY + 16
         guard overlap > 0 else { return }
 
-        formStackCenterYConstraint.constant = -overlap
+        formStackCenterYConstraint.constant = 40 - overlap
         UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curveRaw << 16)) {
             self.view.layoutIfNeeded()
         }
@@ -153,7 +192,7 @@ final class LoginViewController: UIViewController {
             let curveRaw = userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt
         else { return }
 
-        formStackCenterYConstraint.constant = 0
+        formStackCenterYConstraint.constant = 40
         UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curveRaw << 16)) {
             self.view.layoutIfNeeded()
         }
@@ -187,6 +226,26 @@ final class LoginViewController: UIViewController {
                 self?.errorLabel.isHidden = (message == nil)
             }
             .store(in: &cancellables)
+    }
+
+    /// 输入框：surface 胶囊、无边框、圆体字，左右 18pt 内边距。
+    private static func styleField(_ field: UITextField, placeholder: String) {
+        field.borderStyle = .none
+        field.backgroundColor = Theme.surface
+        field.layer.cornerRadius = 26
+        field.layer.cornerCurve = .continuous
+        field.font = Ember.Typography.button.font
+        field.textColor = Theme.textPrimary
+        field.tintColor = Theme.orange
+        field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [
+            .foregroundColor: Theme.textSecondary,
+            .font: Ember.Typography.button.font,
+        ])
+        let padding = CGRect(x: 0, y: 0, width: 18, height: 1)
+        field.leftView = UIView(frame: padding)
+        field.leftViewMode = .always
+        field.rightView = UIView(frame: padding)
+        field.rightViewMode = .always
     }
 
     @objc private func phoneFieldChanged() {

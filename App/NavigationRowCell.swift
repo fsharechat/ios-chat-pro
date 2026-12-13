@@ -11,9 +11,9 @@ final class NavigationRowCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         accessoryType = .disclosureIndicator
-        titleLabel.font = .systemFont(ofSize: 16)
+        titleLabel.font = .rounded(ofSize: 16)
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        detailLabel.font = .systemFont(ofSize: 14)
+        detailLabel.font = .rounded(ofSize: 14)
         detailLabel.textColor = Theme.textSecondary
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)

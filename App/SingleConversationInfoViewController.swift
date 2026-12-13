@@ -37,7 +37,7 @@ final class SingleConversationInfoViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = Theme.backgroundPrimary
         layoutViews()
         configureDataSource()
         bindViewModel()
@@ -53,7 +53,7 @@ final class SingleConversationInfoViewController: UIViewController {
         avatarImageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 12)
+        nameLabel.font = .rounded(ofSize: 12)
         nameLabel.textColor = Theme.textSecondary
         nameLabel.textAlignment = .center
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -76,7 +76,7 @@ final class SingleConversationInfoViewController: UIViewController {
         tableView.register(NavigationRowCell.self, forCellReuseIdentifier: NavigationRowCell.reuseIdentifier)
         tableView.tableHeaderView = headerView
         tableView.delegate = self
-        tableView.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = Theme.backgroundPrimary
         tableView.separatorInset = UIEdgeInsets(top: 0, left: 15, bottom: 0, right: 0)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)

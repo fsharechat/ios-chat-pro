@@ -1108,7 +1108,7 @@ final class ConversationViewController: UIViewController {
         toast.backgroundColor = UIColor.black.withAlphaComponent(0.7)
         toast.textColor = .white
         toast.textAlignment = .center
-        toast.font = .systemFont(ofSize: 14)
+        toast.font = .rounded(ofSize: 14)
         toast.layer.cornerRadius = 8
         toast.clipsToBounds = true
         toast.translatesAutoresizingMaskIntoConstraints = false

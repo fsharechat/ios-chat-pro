@@ -15,7 +15,7 @@ final class LocationPickerViewController: UIViewController {
     private let mapView = MKMapView()
     private let pinImageView: UIImageView = {
         let iv = UIImageView(image: UIImage(systemName: "mappin"))
-        iv.tintColor = .systemRed
+        iv.tintColor = Theme.destructive
         iv.contentMode = .scaleAspectFit
         iv.translatesAutoresizingMaskIntoConstraints = false
         return iv
@@ -24,7 +24,7 @@ final class LocationPickerViewController: UIViewController {
         let b = UIButton(type: .system)
         let cfg = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
         b.setImage(UIImage(systemName: "location.fill", withConfiguration: cfg), for: .normal)
-        b.backgroundColor = .systemBackground
+        b.backgroundColor = Theme.surface
         b.tintColor = Theme.link
         b.layer.cornerRadius = 22
         b.layer.shadowColor = UIColor.black.cgColor
@@ -255,11 +255,11 @@ private final class POICell: UITableViewCell {
         dotView.layer.cornerRadius = 6
         dotView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 15, weight: .medium)
+        nameLabel.font = .rounded(ofSize: 15, weight: .medium)
         nameLabel.numberOfLines = 1
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        addressLabel.font = .systemFont(ofSize: 12)
+        addressLabel.font = .rounded(ofSize: 12)
         addressLabel.textColor = Theme.textSecondary
         addressLabel.numberOfLines = 2
         addressLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -297,7 +297,7 @@ private final class POICell: UITableViewCell {
             nameLabel.textColor = Theme.link
         } else {
             dotView.backgroundColor = .clear
-            dotView.layer.borderColor = UIColor.systemGray3.cgColor
+            dotView.layer.borderColor = Theme.textSecondary.cgColor
             dotView.layer.borderWidth = 1.5
             nameLabel.textColor = Theme.textPrimary
         }

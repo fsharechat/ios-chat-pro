@@ -1,129 +1,177 @@
 import UIKit
 
-/// Day/night color tokens. Dark values per the migration design doc §8
-/// (user-approved): background `#14151A` with 3-level layering
-/// (nav bar / list / card), accent `#3DDC84`. Light values port the
-/// android-chat-pro day palette (chat/src/main/res/values/colors.xml):
-/// paper `#F5F7FC` / surface white / fog `#E9EDF6` hairlines, cobalt
-/// `#3E64E4` for the outgoing bubble, primary buttons, and selected
-/// state, mist `#8B93A7` secondary text, ink `#171A21` primary text.
-/// Automatic via `UITraitCollection.userInterfaceStyle` — manual in-app
-/// theme switching is explicitly Phase 4 scope ("设置/换肤"), not built here.
+/// 界面语义色与全局外观，全部映射自 `Ember`（`EmberTokens.swift`，来源 `DESIGN.md`）。
+/// 业务代码只用这里的语义名，不直接写色值。
+///
+/// 规则摘要（详见 DESIGN.md §2 / §6）：
+/// - 暖黑 `canvas` 是唯一背景；卡片用 `surface`，按下 / 抬高用 `surfaceHi`。
+/// - 金色只表示「选中 / 进行中 / 在线」；橙色表示提醒与能量；珊瑚色表示失败、
+///   危险操作与喜欢。不使用红、绿、蓝表达状态。
+/// - 除琥珀主按钮外不做渐变填充；装饰线一律用丝带 strand（`RibbonStrandView`）。
 public enum Theme {
-    public static let composerTint = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(white: 0.12, alpha: 0.24) : UIColor(hex: 0xDFE6F1).withAlphaComponent(0.62)
-    }
-    public static let composerOpaqueBackground = dynamicColor(dark: 0x1B1C22, light: 0xE9EDF6)
-    public static let composerBorder = UIColor { traits in
-        if UIAccessibility.isDarkerSystemColorsEnabled { return .separator }
-        return traits.userInterfaceStyle == .dark
-            ? UIColor.white.withAlphaComponent(0.16) : UIColor(hex: 0xB8C4D8).withAlphaComponent(0.75)
-    }
-    public static let backgroundPrimary = dynamicColor(dark: 0x14151A, light: 0xFFFFFF)
-    public static let backgroundSecondary = dynamicColor(dark: 0x1B1C22, light: 0xF5F7FC)
-    public static let backgroundTertiary = dynamicColor(dark: 0x232430, light: 0xE9EDF6)
+    // MARK: - 背景
 
-    /// Dark: the doc §8 green. Light: Android's cobalt brand blue — the
-    /// day palette is cool blue-tinted throughout, so the accent follows.
-    public static let accent = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(hex: 0x3DDC84) : UIColor(hex: 0x3E64E4)
-    }
+    public static let backgroundPrimary = Ember.Color.canvas
+    /// 设计稿只有一个背景色：列表、设置页底色同样是 canvas。
+    public static let backgroundSecondary = Ember.Color.canvas
+    /// 抬高一层：按下态、置顶、占位底。
+    public static let backgroundTertiary = Ember.Color.surfaceHi
+    /// 卡片 / 弹出菜单 / 弹框。
+    public static let popupCard = Ember.Color.surface
+    public static let surface = Ember.Color.surface
 
-    public static let incomingBubble = dynamicColor(dark: 0x1F212B, light: 0xE9EDF6)
-    /// Elevated popup card (e.g. the nav-bar "+" menu) — white in light mode
-    /// like WeChat's, one layer above `backgroundSecondary` in dark mode.
-    public static let popupCard = dynamicColor(dark: 0x232430, light: 0xFFFFFF)
-    public static let textPrimary = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .label : UIColor(hex: 0x171A21)
+    // MARK: - 文字
+
+    public static let textPrimary = Ember.Color.text
+    public static let textSecondary = Ember.Color.secondary
+    public static let textOnAccent = Ember.Color.onAmber
+    public static let separator = Ember.Color.hairline
+
+    // MARK: - 强调色
+
+    /// 金色：选中、开关、勾选、主按钮。
+    public static let accent = Ember.Color.gold
+    public static let gold = Ember.Color.gold
+    public static let orange = Ember.Color.orange
+    public static let coral = Ember.Color.coral
+    public static let violet = Ember.Color.violet
+    public static let magenta = Ember.Color.magenta
+    /// 危险操作（删除、退出、挂断），取代系统红。
+    public static let destructive = Ember.Color.coral
+    /// 未读角标、提醒圆点。
+    public static let badge = Ember.Color.orange
+    /// 实色链接元素（定位点、图标底色）。
+    public static let link = Ember.Color.orange
+
+    // MARK: - 消息气泡
+
+    public static let incomingBubble = Ember.Color.surface
+    /// 发送气泡：深色模式用暗金（与底栏选中块同色）配奶油白正文，
+    /// 浅色模式用浅金配暖黑正文。
+    public static let outgoingBubble = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? Ember.Night.goldWash : UIColor(emberHex: 0xFFD596)
     }
-    /// Secondary text (timestamps, previews, hints) — Android "mist".
-    public static let textSecondary = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(hex: 0x8B93A7)
+    public static let textOnOutgoingBubble = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? Ember.Night.text : Ember.Night.canvas
     }
-    /// Hairlines and thin borders — Android "fog"/"line".
-    public static let separator = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .separator : UIColor(hex: 0xE9EDF6)
+    /// 发送气泡上的链接：深色下与接收气泡一致用橙色，浅色下用深棕。
+    public static let linkOnOutgoingBubble = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? Ember.Night.orange : UIColor(emberHex: 0x7A2E00)
     }
-    /// Brand blue (Android "cobalt") — link text and blue icon chips.
-    /// Stays system blue in dark mode, where the accent is green. 消息里的
-    /// 链接文字用 `messageLink`，这里只给图标底色、定位点等实色元素。
-    public static let link = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .systemBlue : UIColor(hex: 0x3E64E4)
+    public static let linkUnderlineOnOutgoingBubble = UIColor { traits in
+        linkOnOutgoingBubble.resolvedColor(with: traits).withAlphaComponent(0.6)
     }
-    /// 消息正文里的链接文字（接收气泡、全文页）。浅色沿用品牌 cobalt；
-    /// 深色参考微信（WeUI 深色 `--weui-LINK` = `#7D90A9`）用低饱和的灰蓝，
-    /// 不用 systemBlue——`#0A84FF` 在 `#1F212B` 气泡上过于刺眼、跳出整体
-    /// 冷灰调。对比度约 4.9:1，仍能与白色正文清楚区分。
-    /// 与 `link` 分开：后者还用于图标底色等实色块，不跟着变灰。
-    public static let messageLink = dynamicColor(dark: 0x7D90A9, light: 0x3E64E4)
-    /// 链接下划线：同色 60% 透明度，比文字淡一点，不显得厚重。
+    /// 接收气泡上的链接：橙色，深浅色都与正文清楚区分。
+    public static let messageLink = Ember.Color.orange
     public static let messageLinkUnderline = UIColor { traits in
         messageLink.resolvedColor(with: traits).withAlphaComponent(0.6)
     }
-    /// 发送气泡底色。与 Android 保持一致：浅色 cobalt `#3E64E4`，深色
-    /// `#3D5BD6`（android values-night `message_bubble_send_bg`）。
-    /// 不再复用 `accent`——深色下 accent 是绿色，仍用于按钮、选中态等。
-    public static let outgoingBubble = dynamicColor(dark: 0x3D5BD6, light: 0x3E64E4)
-    /// 发送气泡上的正文，日夜都是白色（同 Android `message_text_send_dark`）。
-    public static let textOnOutgoingBubble = UIColor.white
-    /// 发送气泡上的链接：沿用 Android 原来的 `#DCE4FF`（略带蓝的白），
-    /// 再加一条同色半透明下划线——单靠颜色与白色正文分不清，下划线是
-    /// 「可点」的通用提示（同 iOS「信息」蓝色气泡）。试过天青 `#9BE8FF`，
-    /// 在饱和蓝底上色相太跳，已弃用。
-    public static let linkOnOutgoingBubble = UIColor(hex: 0xDCE4FF)
-    public static let linkUnderlineOnOutgoingBubble = UIColor(hex: 0xDCE4FF).withAlphaComponent(0.6)
-    public static let textOnAccent = UIColor { traits in traits.userInterfaceStyle == .dark ? .black : .white }
 
-    /// 消息选字（微信式）：手柄用微信绿；接收气泡上铺半透明绿色高亮。
-    /// 发送气泡是蓝色（`outgoingBubble`），绿色高亮叠上去发浑，
-    /// 日夜都用半透明白。
-    public static let textSelectionHandle = UIColor(hex: 0x07C160)
-    public static let textSelection = UIColor(hex: 0x07C160).withAlphaComponent(0.35)
-    public static let textSelectionOnAccent = UIColor.white.withAlphaComponent(0.35)
+    /// 选字：手柄橙色，接收气泡上铺半透明橙；发送气泡上深色用橙、浅色用暖黑半透明。
+    public static let textSelectionHandle = Ember.Night.orange
+    public static let textSelection = Ember.Night.orange.withAlphaComponent(0.35)
+    public static let textSelectionOnAccent = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? Ember.Night.orange.withAlphaComponent(0.35) : Ember.Night.canvas.withAlphaComponent(0.22)
+    }
 
-    /// 连接状态语义色（连接服务弹窗的状态圆点与「连接状态」行）。
-    /// 深色下用偏亮的绿/红，保证在 `popupCard`(#232430) 上仍有足够对比度；
-    /// 浅色下取更深的同色系，配白底。刻意不复用 `accent`——它在深色是绿、
-    /// 浅色是蓝，无法表达「连上/没连上」的语义。
-    public static let statusOnline = dynamicColor(dark: 0x3DDC84, light: 0x2BA84A)
-    public static let statusConnecting = dynamicColor(dark: 0x5B8DEF, light: 0x3E64E4)
-    public static let statusOffline = dynamicColor(dark: 0xFF6B6B, light: 0xE53935)
+    // MARK: - 输入栏
 
-    public static let bubbleCornerRadius: CGFloat = 14
-    public static let cardCornerRadius: CGFloat = 12
-    public static let standardSpacing: CGFloat = 12
+    public static let composerTint = UIColor { traits in
+        traits.userInterfaceStyle == .light
+            ? Ember.Day.surfaceHi.withAlphaComponent(0.62) : Ember.Night.surface.withAlphaComponent(0.55)
+    }
+    public static let composerOpaqueBackground = Ember.Color.surface
+    public static let composerBorder = UIColor { traits in
+        if UIAccessibility.isDarkerSystemColorsEnabled { return .separator }
+        return Ember.Color.glassStroke.resolvedColor(with: traits)
+    }
 
-    /// 全局导航栏/标签栏外观：scrollEdgeAppearance 与 standardAppearance
-    /// 用同一份不透明外观,让顶部标题栏和底部 tab 栏的背景与 hairline
-    /// 始终可见,而不是 iOS 15 默认的"滚动到边缘时透明、滚起来才出现"。
+    // MARK: - 连接状态（金 = 在线、橙 = 连接中、珊瑚 = 离线）
+
+    public static let statusOnline = Ember.Color.gold
+    public static let statusConnecting = Ember.Color.orange
+    public static let statusOffline = Ember.Color.coral
+
+    // MARK: - 尺寸
+
+    public static let bubbleCornerRadius: CGFloat = Ember.Radius.tile
+    public static let cardCornerRadius: CGFloat = Ember.Radius.statTile
+    public static let standardSpacing: CGFloat = Ember.Spacing.rowGap
+
+    // MARK: - 全局外观
+
+    /// 导航栏与 canvas 融为一体：无底线、圆体标题；返回按钮用正文色。
+    /// 控件（开关、进度条、光标）统一金色。
+    /// 顶部暖光图：canvas 底 + 与 `CanvasGlowLayer` 相同的径向渐变
+    /// （圆心在顶边中点，横向半径 0.6 宽、纵向半径为整高）。
+    /// 以 `UIImageAsset` 注册深浅两张，导航栏按当前风格取用。
+    static let topGlowImage: UIImage = {
+        let asset = UIImageAsset()
+        for style in [UIUserInterfaceStyle.dark, .light] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            asset.register(renderTopGlow(traits: traits), with: traits)
+        }
+        return asset.image(with: UITraitCollection(userInterfaceStyle: .dark))
+    }()
+
+    private static func renderTopGlow(traits: UITraitCollection) -> UIImage {
+        let size = CGSize(width: 390, height: 104)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let light = traits.userInterfaceStyle == .light
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let context = ctx.cgContext
+            context.setFillColor(Ember.Color.canvas.resolvedColor(with: traits).cgColor)
+            context.fill(CGRect(origin: .zero, size: size))
+            let colors = [Ember.Night.orange.withAlphaComponent(light ? 0.30 : 0.22).cgColor,
+                          Ember.Night.magenta.withAlphaComponent(light ? 0.12 : 0.08).cgColor,
+                          UIColor.clear.cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                            colors: colors, locations: [0, 0.45, 1]) else { return }
+            context.translateBy(x: size.width / 2, y: 0)
+            context.scaleBy(x: size.width * 0.6, y: size.height)
+            context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0,
+                                       endCenter: .zero, endRadius: 1, options: [])
+        }
+    }
+
     public static func applyGlobalBarAppearance() {
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()
         navAppearance.backgroundColor = backgroundPrimary
-        navAppearance.shadowColor = separator
+        // 顶部暖光画进导航栏背景：所有带导航栏的页面与首页顶栏（AppHeaderBar）
+        // 是同一层径向光，深浅色各一张，随界面风格自动切换。
+        navAppearance.backgroundImage = topGlowImage
+        navAppearance.backgroundImageContentMode = .scaleToFill
+        navAppearance.shadowColor = .clear
+        navAppearance.titleTextAttributes = [
+            .font: UIFont.rounded(ofSize: 17, weight: .heavy),
+            .foregroundColor: textPrimary,
+        ]
+        navAppearance.largeTitleTextAttributes = Ember.Typography.title.attributes(color: textPrimary)
+        let buttonAppearance = UIBarButtonItemAppearance()
+        buttonAppearance.normal.titleTextAttributes = [.font: UIFont.rounded(ofSize: 16, weight: .bold)]
+        navAppearance.buttonAppearance = buttonAppearance
+        navAppearance.doneButtonAppearance = buttonAppearance
         UINavigationBar.appearance().standardAppearance = navAppearance
         UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
         UINavigationBar.appearance().compactAppearance = navAppearance
+        UINavigationBar.appearance().tintColor = textPrimary
 
         let tabAppearance = UITabBarAppearance()
         tabAppearance.configureWithOpaqueBackground()
         tabAppearance.backgroundColor = backgroundPrimary
-        tabAppearance.shadowColor = separator
+        tabAppearance.shadowColor = .clear
         UITabBar.appearance().standardAppearance = tabAppearance
         UITabBar.appearance().scrollEdgeAppearance = tabAppearance
-    }
 
-    private static func dynamicColor(dark: UInt32, light: UInt32) -> UIColor {
-        UIColor { traits in traits.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) }
-    }
-}
-
-private extension UIColor {
-    convenience init(hex: UInt32) {
-        let red = CGFloat((hex >> 16) & 0xFF) / 255
-        let green = CGFloat((hex >> 8) & 0xFF) / 255
-        let blue = CGFloat(hex & 0xFF) / 255
-        self.init(red: red, green: green, blue: blue, alpha: 1)
+        UISwitch.appearance().onTintColor = Ember.Color.gold
+        UIProgressView.appearance().progressTintColor = Ember.Color.gold
+        UIProgressView.appearance().trackTintColor = Ember.Color.strandTrack
+        UITextField.appearance().tintColor = Ember.Color.orange
+        UITextView.appearance().tintColor = Ember.Color.orange
+        UITableView.appearance().backgroundColor = backgroundPrimary
+        UITableView.appearance().separatorColor = separator
     }
 }

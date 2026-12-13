@@ -10,9 +10,9 @@ final class TextValueRowCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         accessoryType = .disclosureIndicator
-        titleLabel.font = .systemFont(ofSize: 16)
+        titleLabel.font = .rounded(ofSize: 16)
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        valueLabel.font = .systemFont(ofSize: 14)
+        valueLabel.font = .rounded(ofSize: 14)
         valueLabel.textColor = Theme.textSecondary
         valueLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)

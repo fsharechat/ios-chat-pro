@@ -10,12 +10,19 @@ final class ConversationListCell: UITableViewCell {
     private let timestampLabel = UILabel()
     private let previewLabel = UILabel()
     private let unreadBadge = BadgeLabel()
-    private let muteIcon = UIImageView(image: UIImage(systemName: "bell.slash.fill"))
+    /// 免打扰图标固定 14pt：比预览文字行高小，显示 / 隐藏时不改变行高。
+    private let muteIcon = UIImageView(image: UIImage(systemName: "bell.slash.fill",
+        withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)))
     private let sendFailureIcon = UIImageView(image: UIImage(systemName: "exclamationmark.circle.fill"))
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
-        backgroundColor = Theme.backgroundSecondary
+        backgroundColor = Theme.backgroundPrimary
+        let pressed = UIView()
+        pressed.backgroundColor = Theme.backgroundTertiary
+        pressed.layer.cornerRadius = Ember.Radius.tile
+        pressed.layer.cornerCurve = .continuous
+        selectedBackgroundView = PressedBackgroundView(content: pressed)
         layoutViews()
     }
 
@@ -25,30 +32,32 @@ final class ConversationListCell: UITableViewCell {
     private func layoutViews() {
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 16, weight: .semibold)
+        nameLabel.font = Ember.Typography.rowTitle.font
         nameLabel.textColor = Theme.textPrimary
 
-        timestampLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        timestampLabel.font = Ember.Typography.meta.font.monospacedDigits
         timestampLabel.textColor = Theme.textSecondary
         timestampLabel.setContentHuggingPriority(.required, for: .horizontal)
 
-        previewLabel.font = .systemFont(ofSize: 14, weight: .regular)
-        previewLabel.textColor = Theme.textSecondary
+        previewLabel.font = Ember.Typography.meta.font.withSize(13.5)
+        // 最后一条消息与会话名称同色。
+        previewLabel.textColor = Theme.textPrimary
         previewLabel.numberOfLines = 1
 
-        unreadBadge.font = .systemFont(ofSize: 12, weight: .semibold)
-        unreadBadge.textColor = .white
-        unreadBadge.backgroundColor = .systemRed
+        unreadBadge.font = UIFont.rounded(ofSize: 12, weight: .heavy).monospacedDigits
+        unreadBadge.textColor = Ember.Color.onAmber
+        unreadBadge.backgroundColor = Theme.badge
         unreadBadge.textAlignment = .center
         unreadBadge.layer.cornerRadius = 9
         unreadBadge.clipsToBounds = true
         unreadBadge.setContentHuggingPriority(.required, for: .horizontal)
 
         muteIcon.tintColor = Theme.textSecondary
+        muteIcon.contentMode = .scaleAspectFit
         muteIcon.setContentHuggingPriority(.required, for: .horizontal)
 
         // 最后一条消息发送失败：预览文字左侧的红色感叹号（微信风格）。
-        sendFailureIcon.tintColor = .systemRed
+        sendFailureIcon.tintColor = Theme.destructive
         sendFailureIcon.contentMode = .scaleAspectFit
         sendFailureIcon.setContentHuggingPriority(.required, for: .horizontal)
         sendFailureIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -56,6 +65,11 @@ final class ConversationListCell: UITableViewCell {
         let topRow = UIStackView(arrangedSubviews: [nameLabel, timestampLabel])
         topRow.axis = .horizontal
         topRow.spacing = Theme.standardSpacing
+
+        // 预览文字过长时由它被截断，免打扰图标与未读角标始终完整显示。
+        previewLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        muteIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        unreadBadge.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         let bottomRow = UIStackView(arrangedSubviews: [sendFailureIcon, previewLabel, muteIcon, unreadBadge])
         bottomRow.axis = .horizontal
@@ -74,16 +88,22 @@ final class ConversationListCell: UITableViewCell {
         contentView.addSubview(rowStack)
 
         NSLayoutConstraint.activate([
-            avatarImageView.widthAnchor.constraint(equalToConstant: 48),
-            avatarImageView.heightAnchor.constraint(equalToConstant: 48),
+            avatarImageView.widthAnchor.constraint(equalToConstant: Ember.Size.rowArt),
+            avatarImageView.heightAnchor.constraint(equalToConstant: Ember.Size.rowArt),
             sendFailureIcon.widthAnchor.constraint(equalToConstant: 16),
             sendFailureIcon.heightAnchor.constraint(equalToConstant: 16),
             unreadBadge.widthAnchor.constraint(greaterThanOrEqualToConstant: 18),
             unreadBadge.heightAnchor.constraint(equalToConstant: 18),
+            muteIcon.widthAnchor.constraint(equalToConstant: 14),
+            muteIcon.heightAnchor.constraint(equalToConstant: 14),
+            // 第二行固定高度：免打扰图标、未读角标、失败图标出现与否都不改变行高，
+            // 名称所在的第一行就不会因重新居中而跳动。
+            bottomRow.heightAnchor.constraint(equalToConstant: 18),
             rowStack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
             rowStack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            rowStack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
-            rowStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
+            // 没有分割线：行与行之间靠 12pt 留白区分（上下各 6pt）。
+            rowStack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Ember.Spacing.rowGap / 2),
+            rowStack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Ember.Spacing.rowGap / 2),
         ])
     }
 
@@ -95,10 +115,11 @@ final class ConversationListCell: UITableViewCell {
         if row.hasUnreadMention {
             let preview = NSMutableAttributedString(
                 string: "[有人@我] ",
-                attributes: [.foregroundColor: UIColor.systemRed])
+                attributes: [.foregroundColor: Theme.orange,
+                             .font: UIFont.rounded(ofSize: 13.5, weight: .bold)])
             preview.append(NSAttributedString(
                 string: row.previewText,
-                attributes: [.foregroundColor: Theme.textSecondary]))
+                attributes: [.foregroundColor: Theme.textPrimary]))
             previewLabel.attributedText = preview
         } else {
             previewLabel.attributedText = nil
@@ -106,7 +127,8 @@ final class ConversationListCell: UITableViewCell {
         }
         sendFailureIcon.isHidden = row.lastMessageStatus != .sendFailure
 
-        backgroundColor = row.isTop ? Theme.backgroundTertiary : Theme.backgroundSecondary
+        // 置顶会话整行用抬高一层的底色区分。
+        backgroundColor = row.isTop ? Theme.backgroundTertiary : Theme.backgroundPrimary
         muteIcon.isHidden = !row.isMuted
         if row.unreadCount > 0 {
             unreadBadge.text = row.unreadCount > 99 ? "99+" : "\(row.unreadCount)"
@@ -142,6 +164,24 @@ final class ConversationListCell: UITableViewCell {
         f.dateFormat = "yyyy/M/d"
         return f
     }()
+
+    /// 按下态：左右各缩进 8pt 的圆角块，而不是整行铺满。
+    private final class PressedBackgroundView: UIView {
+        init(content: UIView) {
+            super.init(frame: .zero)
+            content.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(content)
+            NSLayoutConstraint.activate([
+                content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+                content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+                content.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+                content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+            ])
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    }
 
     /// 未读数胶囊角标：在文字宽度上补两侧内边距，保证多位数不贴边、
     /// 单位数配合外部的 18pt 最小宽/高约束成正圆且数字居中。

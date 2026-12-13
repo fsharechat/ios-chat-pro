@@ -57,10 +57,10 @@ final class ForwardPreviewViewController: UIViewController {
 
         let sendToLabel = UILabel()
         sendToLabel.text = "发送给："
-        sendToLabel.font = .systemFont(ofSize: 15)
+        sendToLabel.font = .rounded(ofSize: 15)
         sendToLabel.textColor = Theme.textPrimary
 
-        recipientLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        recipientLabel.font = .rounded(ofSize: 15, weight: .semibold)
         recipientLabel.textColor = Theme.textPrimary
 
         headerStack.addArrangedSubview(sendToLabel)
@@ -75,7 +75,7 @@ final class ForwardPreviewViewController: UIViewController {
 
         // Note field
         noteField.placeholder = "给朋友留言"
-        noteField.font = .systemFont(ofSize: 15)
+        noteField.font = .rounded(ofSize: 15)
         noteField.borderStyle = .none
         noteField.translatesAutoresizingMaskIntoConstraints = false
 
@@ -86,12 +86,12 @@ final class ForwardPreviewViewController: UIViewController {
         // Buttons
         let cancelButton = UIButton(type: .system)
         cancelButton.setTitle("取消", for: .normal)
-        cancelButton.titleLabel?.font = .systemFont(ofSize: 16)
+        cancelButton.titleLabel?.font = .rounded(ofSize: 16)
         cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
 
         let sendButton = UIButton(type: .system)
         sendButton.setTitle("发送", for: .normal)
-        sendButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        sendButton.titleLabel?.font = .rounded(ofSize: 16, weight: .semibold)
         sendButton.addTarget(self, action: #selector(sendTapped), for: .touchUpInside)
 
         let buttonStack = UIStackView(arrangedSubviews: [cancelButton, sendButton])
@@ -173,7 +173,7 @@ final class ForwardPreviewViewController: UIViewController {
 
             let label = UILabel()
             label.text = previewText
-            label.font = .systemFont(ofSize: 14)
+            label.font = .rounded(ofSize: 14)
             label.textColor = Theme.textPrimary
             label.numberOfLines = 2
             label.translatesAutoresizingMaskIntoConstraints = false

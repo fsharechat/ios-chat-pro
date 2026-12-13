@@ -30,7 +30,7 @@ final class RemoveGroupMemberViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.backgroundPrimary
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "移除", style: .done, target: self, action: #selector(removeTapped))
-        navigationItem.rightBarButtonItem?.tintColor = .systemRed
+        navigationItem.rightBarButtonItem?.tintColor = Theme.destructive
         layoutViews()
         configureDataSource()
         bindViewModel()

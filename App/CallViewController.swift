@@ -28,12 +28,12 @@ final class CallViewController: UIViewController {
     private let speakerButton = CallControlButton(systemImageName: "speaker.wave.2.fill")
     private let switchCameraButton = CallControlButton(systemImageName: "camera.rotate.fill")
     private let toggleVideoButton = CallControlButton(systemImageName: "video.fill")
-    private let hangUpButton = CallControlButton(systemImageName: "phone.down.fill", backgroundColor: .systemRed)
+    private let hangUpButton = CallControlButton(systemImageName: "phone.down.fill", backgroundColor: Theme.destructive)
     private let controlBar = UIStackView()
     // 来电操作区:接听前只显示 拒绝/接听 两个大按钮(对齐 Android 来电页)。
     private let incomingBar = UIStackView()
-    private let acceptButton = CallControlButton(systemImageName: "phone.fill", backgroundColor: .systemGreen)
-    private let rejectButton = CallControlButton(systemImageName: "phone.down.fill", backgroundColor: .systemRed)
+    private let acceptButton = CallControlButton(systemImageName: "phone.fill", backgroundColor: Theme.gold)
+    private let rejectButton = CallControlButton(systemImageName: "phone.down.fill", backgroundColor: Theme.destructive)
     private var isMuted = false
     private var isSpeakerOn = false
     // 信息区(头像/名字/计时)的两套竖向位置:语音通话居中(头像是主视觉);
@@ -80,7 +80,10 @@ final class CallViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        // 通话页对应参考图的 Now Playing：暖黑底 + 顶部熔岩丝带舞台，固定深色。
+        overrideUserInterfaceStyle = .dark
+        view.backgroundColor = Ember.Night.canvas
+        installRibbonStage()
         layoutViews()
         bindCallManager()
         // pending-renderer:轨道尚未创建也没关系,WebRTCClient 会在轨道
@@ -90,12 +93,26 @@ final class CallViewController: UIViewController {
         addVideoViewGestures()
     }
 
+    /// 丝带舞台放在最底层；视频通话时远端画面会盖住它。
+    private func installRibbonStage() {
+        let field = RibbonFieldView()
+        field.seed = 4.1
+        field.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(field, at: 0)
+        NSLayoutConstraint.activate([
+            field.topAnchor.constraint(equalTo: view.topAnchor),
+            field.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            field.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            field.heightAnchor.constraint(equalTo: view.heightAnchor, multiplier: 0.62),
+        ])
+    }
+
     private func layoutViews() {
         nameLabel.text = peerDisplayName
-        nameLabel.textColor = .white
-        nameLabel.font = .systemFont(ofSize: 22, weight: .semibold)
-        statusLabel.textColor = UIColor.white.withAlphaComponent(0.7)
-        statusLabel.font = .systemFont(ofSize: 14)
+        nameLabel.textColor = Ember.Night.text
+        nameLabel.font = Ember.Typography.title.font
+        statusLabel.textColor = Ember.Night.gold
+        statusLabel.font = Ember.Typography.chip.font
         avatarView.setAvatar(urlString: peerPortrait, displayName: peerDisplayName)
 
         localVideoView.clipsToBounds = true
@@ -357,11 +374,23 @@ final class CallViewController: UIViewController {
 /// the same type covers mute/speaker/switch-camera/hang-up without four
 /// near-duplicate subclasses.
 private final class CallControlButton: UIButton {
-    init(systemImageName: String, backgroundColor: UIColor = UIColor.white.withAlphaComponent(0.25)) {
+    init(systemImageName: String, backgroundColor: UIColor = Ember.Night.glass) {
         super.init(frame: .zero)
         self.backgroundColor = backgroundColor
-        tintColor = .white
-        setImage(UIImage(systemName: systemImageName), for: .normal)
+        // 玻璃按钮用奶油白图标；金 / 珊瑚实底按钮用暖黑图标。
+        let isGlass = backgroundColor == Ember.Night.glass
+        tintColor = isGlass ? Ember.Night.text : Ember.Night.canvas
+        if isGlass {
+            layer.borderWidth = 1
+            layer.borderColor = Ember.Night.glassStroke.cgColor
+        } else {
+            layer.shadowColor = backgroundColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).cgColor
+            layer.shadowOpacity = 0.55
+            layer.shadowRadius = 16
+            layer.shadowOffset = CGSize(width: 0, height: 6)
+        }
+        setImage(UIImage(systemName: systemImageName,
+                         withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .bold)), for: .normal)
         layer.cornerRadius = 28
         translatesAutoresizingMaskIntoConstraints = false
         widthAnchor.constraint(equalToConstant: 56).isActive = true
@@ -372,6 +401,8 @@ private final class CallControlButton: UIButton {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     func setActive(_ active: Bool) {
-        backgroundColor = active ? Theme.accent : UIColor.white.withAlphaComponent(0.25)
+        // 激活态：金色图标 + 金色淡底（DESIGN.md：active toggle = gold glyph）。
+        backgroundColor = active ? Ember.Night.gold.withAlphaComponent(0.22) : Ember.Night.glass
+        tintColor = active ? Ember.Night.gold : Ember.Night.text
     }
 }

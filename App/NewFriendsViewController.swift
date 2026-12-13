@@ -39,7 +39,7 @@ final class NewFriendsViewController: UIViewController {
     private func layoutTableView() {
         tableView.register(FriendRequestCell.self, forCellReuseIdentifier: FriendRequestCell.reuseIdentifier)
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
         NSLayoutConstraint.activate([

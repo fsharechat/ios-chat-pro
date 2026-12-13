@@ -22,7 +22,7 @@ final class ServerInfoCardView: UIView {
 
         let titleLabel = UILabel()
         titleLabel.text = "当前连接服务"
-        titleLabel.font = .systemFont(ofSize: 18, weight: .semibold)
+        titleLabel.font = .rounded(ofSize: 18, weight: .semibold)
         titleLabel.textColor = Theme.textPrimary
 
         statusDot.layer.cornerRadius = 4
@@ -134,7 +134,7 @@ final class ServerInfoCardView: UIView {
     }
 
     private static func styleValueLabel(_ label: UILabel) {
-        label.font = .systemFont(ofSize: 15)
+        label.font = .rounded(ofSize: 15)
         label.textColor = Theme.textPrimary
         label.textAlignment = .right
         label.adjustsFontSizeToFitWidth = true
@@ -148,7 +148,7 @@ final class ServerInfoCardView: UIView {
     private static func makeRow(label: String, valueView: UIView) -> UIView {
         let nameLabel = UILabel()
         nameLabel.text = label
-        nameLabel.font = .systemFont(ofSize: 15)
+        nameLabel.font = .rounded(ofSize: 15)
         nameLabel.textColor = Theme.textSecondary
         nameLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -179,7 +179,7 @@ final class ServerInfoCardView: UIView {
 
     private static func makeSecondaryButton(title: String) -> UIButton {
         let button = makeButtonShell(title: title)
-        button.backgroundColor = Theme.backgroundSecondary
+        button.backgroundColor = Theme.backgroundTertiary
         button.setTitleColor(Theme.textPrimary, for: .normal)
         return button
     }
@@ -187,7 +187,7 @@ final class ServerInfoCardView: UIView {
     private static func makeButtonShell(title: String) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.titleLabel?.font = Ember.Typography.button.font
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.8
         button.layer.cornerRadius = Theme.cardCornerRadius

@@ -73,7 +73,7 @@ final class VideoMessageCell: UITableViewCell {
         playCircle.addSubview(playIcon)
 
         // Duration label (bottom-right)
-        durationLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        durationLabel.font = .rounded(ofSize: 12, weight: .medium).monospacedDigits
         durationLabel.textColor = .white
         durationLabel.backgroundColor = UIColor.black.withAlphaComponent(0.5)
         durationLabel.layer.cornerRadius = 4
@@ -101,7 +101,7 @@ final class VideoMessageCell: UITableViewCell {
         bubbleContainer.addSubview(playCircle)
         bubbleContainer.addSubview(durationLabel)
 
-        senderNameLabel.font = .systemFont(ofSize: 12)
+        senderNameLabel.font = .rounded(ofSize: 12)
         senderNameLabel.textColor = Theme.textPrimary.withAlphaComponent(0.6)
 
         bubbleColumn.axis = .vertical

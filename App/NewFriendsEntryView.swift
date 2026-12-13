@@ -18,7 +18,7 @@ final class NewFriendsEntryView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = Theme.backgroundSecondary
+        backgroundColor = Theme.backgroundPrimary
         layoutViews()
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap)))
     }
@@ -27,8 +27,8 @@ final class NewFriendsEntryView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private func layoutViews() {
-        iconBackgroundView.backgroundColor = Theme.accent
-        iconBackgroundView.layer.cornerRadius = 8
+        iconBackgroundView.backgroundColor = Theme.orange
+        iconBackgroundView.layer.cornerRadius = 12
         iconBackgroundView.translatesAutoresizingMaskIntoConstraints = false
 
         iconImageView.tintColor = Theme.textOnAccent
@@ -36,20 +36,20 @@ final class NewFriendsEntryView: UIView {
         iconImageView.translatesAutoresizingMaskIntoConstraints = false
 
         titleLabel.text = "新的朋友"
-        titleLabel.font = .systemFont(ofSize: 16, weight: .regular)
+        titleLabel.font = Ember.Typography.rowTitle.font
         titleLabel.textColor = Theme.textPrimary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        badgeLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+        badgeLabel.font = .rounded(ofSize: 12, weight: .semibold)
         badgeLabel.textColor = Theme.textOnAccent
-        badgeLabel.backgroundColor = Theme.accent
+        badgeLabel.backgroundColor = Theme.badge
         badgeLabel.textAlignment = .center
         badgeLabel.layer.cornerRadius = 9
         badgeLabel.layer.masksToBounds = true
         badgeLabel.isHidden = true
         badgeLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        chevronImageView.tintColor = Theme.backgroundTertiary
+        chevronImageView.tintColor = Theme.textSecondary
         chevronImageView.contentMode = .scaleAspectFit
         chevronImageView.translatesAutoresizingMaskIntoConstraints = false
 

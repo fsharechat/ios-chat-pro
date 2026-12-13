@@ -30,7 +30,10 @@ final class TextPreviewViewController: UIViewController {
             .underlineStyle: NSUnderlineStyle.single.rawValue,
             .underlineColor: Theme.messageLinkUnderline,
         ]
-        textView.backgroundColor = .clear
+        // 整屏铺 canvas 底色，不做卡片；顶部暖光由全局导航栏提供；光标 / 选区用橙色。
+        textView.backgroundColor = Theme.backgroundPrimary
+        textView.tintColor = Theme.orange
+        textView.indicatorStyle = traitCollection.userInterfaceStyle == .light ? .black : .white
         textView.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
         textView.alwaysBounceVertical = true
         textView.translatesAutoresizingMaskIntoConstraints = false
@@ -59,6 +62,7 @@ final class TextPreviewViewController: UIViewController {
         super.traitCollectionDidChange(previousTraitCollection)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             renderContent()
+            textView.indicatorStyle = traitCollection.userInterfaceStyle == .light ? .black : .white
         }
     }
 }

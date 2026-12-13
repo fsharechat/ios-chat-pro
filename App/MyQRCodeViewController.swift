@@ -29,7 +29,7 @@ final class MyQRCodeViewController: UIViewController {
         qrImageView.translatesAutoresizingMaskIntoConstraints = false
 
         captionLabel.text = "扫一扫上面的二维码,加我为好友"
-        captionLabel.font = .systemFont(ofSize: 14)
+        captionLabel.font = .rounded(ofSize: 14)
         captionLabel.textColor = Theme.textPrimary
         captionLabel.textAlignment = .center
         captionLabel.translatesAutoresizingMaskIntoConstraints = false

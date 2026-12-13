@@ -83,7 +83,7 @@ final class TextMessageCell: UITableViewCell {
 
     private func layoutViews() {
         messageTextLabel.numberOfLines = 0
-        messageTextLabel.font = .systemFont(ofSize: 16)
+        messageTextLabel.font = .rounded(ofSize: 16)
         messageTextLabel.translatesAutoresizingMaskIntoConstraints = false
         messageTextLabel.isUserInteractionEnabled = true
         messageTextLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(messageTextTapped(_:))))
@@ -96,7 +96,7 @@ final class TextMessageCell: UITableViewCell {
             messageTextLabel.trailingAnchor.constraint(equalTo: bubbleView.trailingAnchor, constant: -12),
         ])
 
-        senderNameLabel.font = .systemFont(ofSize: 12)
+        senderNameLabel.font = .rounded(ofSize: 12)
         senderNameLabel.textColor = Theme.textPrimary.withAlphaComponent(0.6)
 
         statusIndicator.onRetry = { [weak self] in self?.onRetryTapped?() }
@@ -108,7 +108,10 @@ final class TextMessageCell: UITableViewCell {
         senderAvatarImageView.addGestureRecognizer(avatarPress)
 
         expandButton.setTitle("查看全文", for: .normal)
-        expandButton.titleLabel?.font = .systemFont(ofSize: 13)
+        // 「查看全文 / 收起」：橙色圆体粗字（Ember 的可点文字色），不再用系统蓝。
+        expandButton.titleLabel?.font = .rounded(ofSize: 13, weight: .bold)
+        expandButton.tintColor = Theme.orange
+        expandButton.setTitleColor(Theme.orange, for: .normal)
         expandButton.addTarget(self, action: #selector(expandTapped), for: .touchUpInside)
         expandButton.isHidden = true
 

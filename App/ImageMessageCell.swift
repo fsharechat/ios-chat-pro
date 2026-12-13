@@ -81,7 +81,7 @@ final class ImageMessageCell: UITableViewCell {
         avatarPress.minimumPressDuration = 0.4
         senderAvatarImageView.addGestureRecognizer(avatarPress)
 
-        senderNameLabel.font = .systemFont(ofSize: 12)
+        senderNameLabel.font = .rounded(ofSize: 12)
         senderNameLabel.textColor = Theme.textPrimary.withAlphaComponent(0.6)
 
         // bubbleColumn stacks sender name + image bubble vertically

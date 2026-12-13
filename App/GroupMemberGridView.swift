@@ -33,8 +33,8 @@ final class GroupMemberGridView: UIView {
         layout.itemSize = CGSize(width: Self.cellSize, height: Self.cellSize + 20)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(frame: frame)
-        backgroundColor = .systemGroupedBackground
-        collectionView.backgroundColor = .systemGroupedBackground
+        backgroundColor = Theme.backgroundPrimary
+        collectionView.backgroundColor = Theme.backgroundPrimary
         collectionView.isScrollEnabled = false
         collectionView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(collectionView)
@@ -112,7 +112,7 @@ private final class MemberCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         avatarView.translatesAutoresizingMaskIntoConstraints = false
-        nameLabel.font = .systemFont(ofSize: 11)
+        nameLabel.font = .rounded(ofSize: 11)
         nameLabel.textAlignment = .center
         nameLabel.numberOfLines = 1
         nameLabel.translatesAutoresizingMaskIntoConstraints = false

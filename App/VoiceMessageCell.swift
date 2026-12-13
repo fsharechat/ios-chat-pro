@@ -55,7 +55,7 @@ final class VoiceMessageCell: UITableViewCell {
         bubbleView.layer.cornerRadius = 16
         iconView.image = UIImage(systemName: "waveform")
         iconView.contentMode = .scaleAspectFit
-        durationLabel.font = .systemFont(ofSize: 15)
+        durationLabel.font = .rounded(ofSize: 15)
 
         let hStack = UIStackView(arrangedSubviews: [iconView, durationLabel])
         hStack.axis = .horizontal
@@ -81,13 +81,13 @@ final class VoiceMessageCell: UITableViewCell {
         ])
 
         // 群聊接收方向的发送者昵称，样式与 TextMessageCell 一致。
-        senderNameLabel.font = .systemFont(ofSize: 12)
+        senderNameLabel.font = .rounded(ofSize: 12)
         senderNameLabel.textColor = Theme.textPrimary.withAlphaComponent(0.6)
 
         bubbleColumn.axis = .vertical
         bubbleColumn.spacing = 2
         bubbleColumn.addArrangedSubview(senderNameLabel)
-        unplayedDot.backgroundColor = .systemRed
+        unplayedDot.backgroundColor = Theme.badge
         unplayedDot.layer.cornerRadius = 4
         unplayedDot.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -96,7 +96,7 @@ final class VoiceMessageCell: UITableViewCell {
         ])
 
         transcribePill.setTitle("转文字", for: .normal)
-        transcribePill.titleLabel?.font = .systemFont(ofSize: 12)
+        transcribePill.titleLabel?.font = .rounded(ofSize: 12)
         transcribePill.setTitleColor(Theme.textSecondary, for: .normal)
         transcribePill.backgroundColor = Theme.backgroundTertiary
         transcribePill.layer.cornerRadius = 12
@@ -111,7 +111,7 @@ final class VoiceMessageCell: UITableViewCell {
         bubbleRow.addArrangedSubview(transcribePill)
 
         transcriptLabel.numberOfLines = 0
-        transcriptLabel.font = .systemFont(ofSize: 14)
+        transcriptLabel.font = .rounded(ofSize: 14)
         transcriptLabel.backgroundColor = Theme.backgroundTertiary
         transcriptLabel.layer.cornerRadius = 8
         transcriptLabel.layer.masksToBounds = true
@@ -194,7 +194,7 @@ final class VoiceMessageCell: UITableViewCell {
         case .error:
             transcriptLabel.isHidden = false
             transcriptLabel.text = "转文字失败，点击重试"
-            transcriptLabel.textColor = .systemRed
+            transcriptLabel.textColor = Theme.destructive
             transcriptIsError = true
         case .empty:
             transcriptLabel.isHidden = false
@@ -235,8 +235,8 @@ final class VoiceMessageCell: UITableViewCell {
 
     private func applyBubble(isOutgoing: Bool, duration: Int, status: MessageStatusIndicatorView.Status, avatarURL: String?, senderDisplayName: String?) {
         bubbleView.backgroundColor = isOutgoing ? Theme.outgoingBubble : Theme.incomingBubble
-        iconView.tintColor = isOutgoing ? .white : Theme.accent
-        durationLabel.textColor = isOutgoing ? .white : Theme.textPrimary
+        iconView.tintColor = isOutgoing ? Theme.textOnOutgoingBubble : Theme.accent
+        durationLabel.textColor = isOutgoing ? Theme.textOnOutgoingBubble : Theme.textPrimary
         statusIndicator.apply(status)
 
         durationLabel.text = "\(duration)秒"

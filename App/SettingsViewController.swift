@@ -29,7 +29,7 @@ final class SettingsViewController: UIViewController {
         let stack = SettingsLayout.installStack(in: view)
         let options = SettingsLayout.card()
         stack.addArrangedSubview(options)
-        SettingsLayout.addRow(SettingsLayout.navigationRow("主题", icon: "paintpalette", color: .systemPurple) { [weak self] in
+        SettingsLayout.addRow(SettingsLayout.navigationRow("主题", icon: "paintpalette", color: Theme.magenta) { [weak self] in
             self?.onThemeTapped?()
         }, to: options)
 
@@ -40,21 +40,12 @@ final class SettingsViewController: UIViewController {
             guard let toggle else { return }
             self?.autoTranscribe?.set(toggle.isOn)
         }, for: .valueChanged)
-        SettingsLayout.addRow(SettingsLayout.row("自动转文字", icon: "waveform", color: .systemGreen, accessory: toggle), to: options)
-        SettingsLayout.addRow(SettingsLayout.navigationRow("关于", icon: "info.circle", color: Theme.accent) { [weak self] in
+        SettingsLayout.addRow(SettingsLayout.row("自动转文字", icon: "waveform", color: Theme.orange, accessory: toggle), to: options)
+        SettingsLayout.addRow(SettingsLayout.navigationRow("关于", icon: "info.circle", color: Theme.violet) { [weak self] in
             self?.onAboutTapped?()
         }, to: options)
 
-        var config = UIButton.Configuration.filled()
-        config.title = "退出登录"
-        config.baseBackgroundColor = AppDialog.destructiveColor
-        config.baseForegroundColor = .white
-        config.cornerStyle = .fixed
-        config.background.cornerRadius = 16
-        let logout = UIButton(configuration: config)
-        logout.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
-        logout.addAction(UIAction { [weak self] _ in self?.logoutTapped() }, for: .primaryActionTriggered)
-        stack.addArrangedSubview(logout)
+        stack.addArrangedSubview(SettingsLayout.destructiveButton("退出登录") { [weak self] in self?.logoutTapped() })
     }
 
     private func logoutTapped() {

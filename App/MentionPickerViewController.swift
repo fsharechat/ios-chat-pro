@@ -66,7 +66,7 @@ final class MentionPickerViewController: UIViewController {
         tableView.register(MentionAllCell.self, forCellReuseIdentifier: MentionAllCell.reuseIdentifier)
         tableView.delegate = self
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.sectionIndexColor = Theme.accent
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
@@ -142,7 +142,7 @@ private final class MentionAllCell: UITableViewCell {
 
         let nameLabel = UILabel()
         nameLabel.text = "所有人"
-        nameLabel.font = .systemFont(ofSize: 16, weight: .regular)
+        nameLabel.font = .rounded(ofSize: 16, weight: .regular)
         nameLabel.textColor = Theme.textPrimary
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 

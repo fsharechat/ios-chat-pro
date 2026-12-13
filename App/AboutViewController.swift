@@ -8,9 +8,9 @@ private struct ReleaseNote: Decodable {
             case add, improve, fix
             var badge: (String, UIColor) {
                 switch self {
-                case .add: return ("新增", Theme.accent)
-                case .improve: return ("优化", .systemGreen)
-                case .fix: return ("修复", .systemOrange)
+                case .add: return ("新增", Theme.gold)
+                case .improve: return ("优化", Theme.orange)
+                case .fix: return ("修复", Theme.coral)
                 }
             }
         }
@@ -38,7 +38,7 @@ private func label(_ text: String, style: UIFont.TextStyle = .body, color: UICol
     label.text = text
     label.textColor = color
     label.numberOfLines = 0
-    label.font = .preferredFont(forTextStyle: style)
+    label.font = .roundedPreferred(forTextStyle: style)
     label.adjustsFontForContentSizeCategory = true
     return label
 }
@@ -130,7 +130,7 @@ final class AboutViewController: UIViewController {
         if let current = notes.first(where: { String($0.versionCode) == buildNumber }) {
             addNote(current, to: updates, latest: true)
         }
-        updates.addArrangedSubview(row("查看全部更新日志", icon: "clock.arrow.circlepath", color: .systemOrange) { [weak self] in
+        updates.addArrangedSubview(row("查看全部更新日志", icon: "clock.arrow.circlepath", color: Theme.orange) { [weak self] in
             guard let self else { return }
             let history = ReleaseHistoryController()
             history.notes = self.notes
@@ -140,7 +140,7 @@ final class AboutViewController: UIViewController {
 
         let links = SettingsLayout.card()
         links.addArrangedSubview(row("官方网站", icon: "globe") { [weak self] in self?.open("/") })
-        links.addArrangedSubview(row("功能介绍", icon: "book", color: .systemGreen) { [weak self] in
+        links.addArrangedSubview(row("功能介绍", icon: "book", color: Theme.violet) { [weak self] in
             self?.open("/docs/introduction/")
         })
         stack.addArrangedSubview(links)

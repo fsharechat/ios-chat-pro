@@ -10,7 +10,7 @@ final class ContactListCell: UITableViewCell {
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
-        backgroundColor = Theme.backgroundSecondary
+        backgroundColor = Theme.backgroundPrimary
         layoutViews()
     }
 
@@ -20,7 +20,7 @@ final class ContactListCell: UITableViewCell {
     private func layoutViews() {
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 16, weight: .regular)
+        nameLabel.font = Ember.Typography.rowTitle.font
         nameLabel.textColor = Theme.textPrimary
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -28,11 +28,11 @@ final class ContactListCell: UITableViewCell {
         contentView.addSubview(nameLabel)
 
         NSLayoutConstraint.activate([
-            avatarImageView.widthAnchor.constraint(equalToConstant: 40),
-            avatarImageView.heightAnchor.constraint(equalToConstant: 40),
+            avatarImageView.widthAnchor.constraint(equalToConstant: 44),
+            avatarImageView.heightAnchor.constraint(equalToConstant: 44),
             avatarImageView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            avatarImageView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
-            avatarImageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
+            avatarImageView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
+            avatarImageView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6),
 
             nameLabel.leadingAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: 12),
             nameLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),

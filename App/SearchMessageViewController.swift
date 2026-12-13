@@ -94,10 +94,10 @@ private final class SearchResultCell: UITableViewCell {
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
-        summaryLabel.font = .systemFont(ofSize: 14)
+        summaryLabel.font = .rounded(ofSize: 14)
         summaryLabel.numberOfLines = 2
         summaryLabel.translatesAutoresizingMaskIntoConstraints = false
-        timeLabel.font = .systemFont(ofSize: 12)
+        timeLabel.font = .rounded(ofSize: 12)
         timeLabel.textColor = Theme.textSecondary
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(summaryLabel)

@@ -47,7 +47,7 @@ final class MessageInputBar: UIView {
     private var isLayingOut = false
 
     private var textAttributes: [NSAttributedString.Key: Any] {
-        [.font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: Theme.textPrimary]
+        [.font: UIFont.roundedPreferred(forTextStyle: .body), .foregroundColor: Theme.textPrimary]
     }
 
     override init(frame: CGRect) {
@@ -141,7 +141,7 @@ final class MessageInputBar: UIView {
                   emojiButton, tailHost, voiceButton, sendButton, sendCircle] {
             v.translatesAutoresizingMaskIntoConstraints = false
         }
-        textView.font = .preferredFont(forTextStyle: .body)
+        textView.font = .roundedPreferred(forTextStyle: .body)
         textView.adjustsFontForContentSizeCategory = true
         textView.textColor = Theme.textPrimary
         textView.backgroundColor = .clear
@@ -153,8 +153,8 @@ final class MessageInputBar: UIView {
         textView.returnKeyType = .default
         textView.typingAttributes = textAttributes
         placeholderLabel.text = "发消息…"
-        placeholderLabel.textColor = .secondaryLabel
-        placeholderLabel.font = .preferredFont(forTextStyle: .body)
+        placeholderLabel.textColor = Theme.textSecondary
+        placeholderLabel.font = .roundedPreferred(forTextStyle: .body)
         placeholderLabel.adjustsFontForContentSizeCategory = true
         placeholderLabel.isAccessibilityElement = false
         placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -183,9 +183,11 @@ final class MessageInputBar: UIView {
         sendButton.tintColor = Theme.textOnAccent
         sendCircle.backgroundColor = Theme.accent
         sendCircle.layer.cornerRadius = 18
+        Ember.Shadow.applyAmberGlow(to: sendCircle.layer)
+        sendCircle.layer.shadowRadius = 10
         sendCircle.isUserInteractionEnabled = false
         recordButton.setTitle("按住说话", for: .normal)
-        recordButton.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        recordButton.titleLabel?.font = .roundedPreferred(forTextStyle: .subheadline)
         recordButton.titleLabel?.adjustsFontForContentSizeCategory = true
         recordButton.titleLabel?.numberOfLines = 2
         recordButton.titleLabel?.textAlignment = .center
@@ -256,7 +258,7 @@ final class MessageInputBar: UIView {
         emojiButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 11, right: 0)
         plusGlass.cornerRadius = 24
         noticeLabel.textAlignment = .center
-        noticeLabel.font = .preferredFont(forTextStyle: .footnote)
+        noticeLabel.font = .roundedPreferred(forTextStyle: .footnote)
         noticeLabel.numberOfLines = 0
         noticeLabel.backgroundColor = Theme.popupCard
         noticeLabel.textColor = Theme.textPrimary
@@ -442,7 +444,7 @@ final class MessageInputBar: UIView {
     }
 
     @objc private func contentSizeChanged() {
-        placeholderLabel.font = .preferredFont(forTextStyle: .body)
+        placeholderLabel.font = .roundedPreferred(forTextStyle: .body)
         textView.textStorage.addAttributes(textAttributes, range: NSRange(location: 0, length: textView.textStorage.length))
         textView.typingAttributes = textAttributes
         render()
@@ -450,13 +452,13 @@ final class MessageInputBar: UIView {
 
     private func updateHeight() {
         guard editorHeight != nil else { return }
-        let font = UIFont.preferredFont(forTextStyle: .body)
+        let font = UIFont.roundedPreferred(forTextStyle: .body)
         let size = textView.sizeThatFits(CGSize(width: max(textView.bounds.width, 50), height: .greatestFiniteMagnitude))
         // Measure the text independently of the previous centering padding so height cannot drift
         // when a one-line draft wraps, shrinks again, or changes Dynamic Type size.
         let textHeight = max(font.lineHeight, size.height - textView.textContainerInset.top - textView.textContainerInset.bottom)
         let maximum = min(max(120, font.lineHeight * 5 + 20), (window?.bounds.height ?? 600) * 0.3)
-        let height = state.mode == .voice ? max(44, UIFont.preferredFont(forTextStyle: .subheadline).lineHeight * 2 + 8) : min(max(ceil(textHeight) + 20, 44), maximum)
+        let height = state.mode == .voice ? max(44, UIFont.roundedPreferred(forTextStyle: .subheadline).lineHeight * 2 + 8) : min(max(ceil(textHeight) + 20, 44), maximum)
         let verticalPadding = max(10, (height - textHeight) / 2)
         let insets = UIEdgeInsets(top: verticalPadding, left: 4, bottom: verticalPadding, right: 0)
         if textView.textContainerInset != insets { textView.textContainerInset = insets }

@@ -20,7 +20,9 @@ final class GlassTabBar: UIView {
     var selectedIndex = 0
 
     private let shadowView = UIView()
-    private let backgroundView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private let backgroundView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    /// 毛玻璃上叠一层暖色，避免透出冷灰（Ember：所有暗色都带红棕）。
+    private let warmTintView = UIView()
     private let indicatorView = UIView()
     private var itemViews: [GlassTabBarItemView] = []
     /// 角标按下标暂存：未读数的订阅在 `setItems` 之前就会先推一次值。
@@ -45,7 +47,7 @@ final class GlassTabBar: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        shadowView.layer.shadowColor = UIColor.black.cgColor
+        shadowView.layer.shadowColor = Ember.Night.canvas.cgColor
         shadowView.layer.shadowOpacity = 0.12
         shadowView.layer.shadowRadius = 16
         shadowView.layer.shadowOffset = CGSize(width: 0, height: 6)
@@ -53,16 +55,18 @@ final class GlassTabBar: UIView {
 
         backgroundView.clipsToBounds = true
         backgroundView.layer.cornerCurve = .continuous
-        backgroundView.layer.borderWidth = 1 / UIScreen.main.scale
+        backgroundView.layer.borderWidth = 1
+        warmTintView.isUserInteractionEnabled = false
+        warmTintView.backgroundColor = Ember.Color.surface.withAlphaComponent(0.72)
+        backgroundView.contentView.addSubview(warmTintView)
         addSubview(backgroundView)
 
         // 选中块放在毛玻璃之外、不受裁剪：按住放大时允许略微探出胶囊边缘。
         indicatorView.isUserInteractionEnabled = false
         indicatorView.layer.cornerCurve = .continuous
+        // 选中块：金色淡底，配合金色图标文字（金 = 选中）。
         indicatorView.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor.white.withAlphaComponent(0.14)
-                : UIColor.black.withAlphaComponent(0.06)
+            Ember.Color.gold.resolvedColor(with: traits).withAlphaComponent(traits.userInterfaceStyle == .light ? 0.14 : 0.12)
         }
         addSubview(indicatorView)
 
@@ -117,6 +121,7 @@ final class GlassTabBar: UIView {
         shadowView.layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
         backgroundView.frame = bounds
         backgroundView.layer.cornerRadius = radius
+        warmTintView.frame = backgroundView.contentView.bounds
         let slotWidth = self.slotWidth
         for (index, view) in itemViews.enumerated() {
             view.frame = CGRect(x: Self.indicatorInset + CGFloat(index) * slotWidth, y: 0, width: slotWidth, height: bounds.height)
@@ -147,9 +152,9 @@ final class GlassTabBar: UIView {
 
     /// 高光描边：浅色下是白边，压在浅灰毛玻璃上像玻璃的反光边；深色下收淡。
     private func updateBorderColor() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        backgroundView.layer.borderColor = UIColor.white.withAlphaComponent(dark ? 0.15 : 0.6).cgColor
-        shadowView.layer.shadowOpacity = dark ? 0.35 : 0.12
+        let dark = traitCollection.userInterfaceStyle != .light
+        backgroundView.layer.borderColor = Ember.Color.hairline.resolvedColor(with: traitCollection).cgColor
+        shadowView.layer.shadowOpacity = dark ? 0.45 : 0.10
     }
 
     // MARK: - 手势
@@ -263,8 +268,9 @@ final class GlassTabBar: UIView {
         let stretch = min(abs(velocity) * 0.035, 0.22)
         indicatorView.transform = CGAffineTransform(scaleX: pressScale * (1 + stretch), y: pressScale * (1 - stretch * 0.4))
 
-        let normal = Theme.textPrimary.resolvedColor(with: traitCollection)
-        let selected = tintColor.resolvedColor(with: traitCollection)
+        // 未选中为次要色，选中为金色（DESIGN.md：Tab capsule, selected in gold）。
+        let normal = Ember.Color.secondary.resolvedColor(with: traitCollection)
+        let selected = Ember.Color.gold.resolvedColor(with: traitCollection)
         for (index, view) in itemViews.enumerated() {
             let weight = max(0, 1 - abs(position - CGFloat(index)))
             view.apply(color: normal.blended(to: selected, fraction: weight), selected: weight > 0.5)
@@ -300,14 +306,14 @@ private final class GlassTabBarItemView: UIView {
         addSubview(imageView)
 
         titleLabel.text = item.title
-        titleLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        titleLabel.font = Ember.Typography.tab.font
         titleLabel.textAlignment = .center
         addSubview(titleLabel)
 
-        badgeLabel.font = .systemFont(ofSize: 11, weight: .semibold)
-        badgeLabel.textColor = .white
+        badgeLabel.font = UIFont.rounded(ofSize: 11, weight: .heavy).monospacedDigits
+        badgeLabel.textColor = Ember.Color.onAmber
         badgeLabel.textAlignment = .center
-        badgeLabel.backgroundColor = .systemRed
+        badgeLabel.backgroundColor = Theme.badge
         badgeLabel.clipsToBounds = true
         badgeLabel.isHidden = true
         addSubview(badgeLabel)

@@ -24,15 +24,15 @@ final class FriendRequestCell: UITableViewCell {
     private func layoutViews() {
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 16, weight: .regular)
+        nameLabel.font = .rounded(ofSize: 16, weight: .regular)
         nameLabel.textColor = Theme.textPrimary
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        reasonLabel.font = .systemFont(ofSize: 13, weight: .regular)
+        reasonLabel.font = .rounded(ofSize: 13, weight: .regular)
         reasonLabel.textColor = Theme.textSecondary
         reasonLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        acceptButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        acceptButton.titleLabel?.font = .rounded(ofSize: 14, weight: .medium)
         acceptButton.addTarget(self, action: #selector(handleAcceptTapped), for: .touchUpInside)
         acceptButton.translatesAutoresizingMaskIntoConstraints = false
 

@@ -75,7 +75,7 @@ final class GroupInfoViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         if presentsAsPreview { title = "群信息" }
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = Theme.backgroundPrimary
         layoutViews()
         configureDataSource()
         bindViewModel()
@@ -95,16 +95,17 @@ final class GroupInfoViewController: UIViewController {
         tableView.register(NavigationRowCell.self, forCellReuseIdentifier: NavigationRowCell.reuseIdentifier)
         tableView.register(TextValueRowCell.self, forCellReuseIdentifier: TextValueRowCell.reuseIdentifier)
         tableView.delegate = self
-        tableView.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = Theme.backgroundPrimary
         tableView.separatorInset = UIEdgeInsets(top: 0, left: 15, bottom: 0, right: 0)
         tableView.translatesAutoresizingMaskIntoConstraints = false
 
         // Bottom button
         bottomButton.setTitle("退出群组", for: .normal)
-        bottomButton.setTitleColor(.white, for: .normal)
-        bottomButton.backgroundColor = .systemRed
-        bottomButton.layer.cornerRadius = 4
-        bottomButton.titleLabel?.font = .systemFont(ofSize: 16)
+        bottomButton.setTitleColor(Theme.textOnAccent, for: .normal)
+        bottomButton.backgroundColor = Theme.destructive
+        bottomButton.layer.cornerRadius = 22
+        bottomButton.layer.cornerCurve = .continuous
+        bottomButton.titleLabel?.font = Ember.Typography.button.font
         bottomButton.addTarget(self, action: #selector(bottomButtonTapped), for: .touchUpInside)
         bottomButton.translatesAutoresizingMaskIntoConstraints = false
 
@@ -270,7 +271,7 @@ final class GroupInfoViewController: UIViewController {
             bottomButton.backgroundColor = Theme.accent
         } else {
             bottomButton.setTitle(canDismiss ? "解散群组" : "退出群组", for: .normal)
-            bottomButton.backgroundColor = .systemRed
+            bottomButton.backgroundColor = Theme.destructive
         }
     }
 

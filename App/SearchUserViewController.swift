@@ -37,7 +37,7 @@ final class SearchUserViewController: UIViewController {
 
         tableView.register(ContactListCell.self, forCellReuseIdentifier: ContactListCell.reuseIdentifier)
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.delegate = self
         tableView.translatesAutoresizingMaskIntoConstraints = false
 

@@ -67,7 +67,7 @@ final class LocationMessageCell: UITableViewCell {
             mapImageView.heightAnchor.constraint(equalToConstant: 120),
         ])
 
-        titleLabel.font = .systemFont(ofSize: 13)
+        titleLabel.font = .rounded(ofSize: 13)
         titleLabel.numberOfLines = 1
         titleLabel.lineBreakMode = .byTruncatingTail
 
@@ -80,7 +80,7 @@ final class LocationMessageCell: UITableViewCell {
         bubbleStack.addArrangedSubview(mapImageView)
         bubbleStack.addArrangedSubview(titleLabel)
 
-        senderNameLabel.font = .systemFont(ofSize: 11)
+        senderNameLabel.font = .rounded(ofSize: 11)
         senderNameLabel.textColor = Theme.textSecondary
         senderAvatarImageView.isUserInteractionEnabled = true
         let avatarPress = UILongPressGestureRecognizer(target: self, action: #selector(avatarLongPressed(_:)))
@@ -116,7 +116,7 @@ final class LocationMessageCell: UITableViewCell {
 
     func configure(with data: LocationBubbleData) {
         titleLabel.text = data.title
-        titleLabel.textColor = data.isOutgoing ? .white : Theme.textPrimary
+        titleLabel.textColor = data.isOutgoing ? Theme.textOnOutgoingBubble : Theme.textPrimary
 
         if let thumbData = data.thumbnail, let img = UIImage(data: thumbData) {
             mapImageView.image = img
@@ -128,11 +128,11 @@ final class LocationMessageCell: UITableViewCell {
         senderNameLabel.isHidden = data.senderDisplayName == nil
 
         if data.isOutgoing {
-            bubbleStack.backgroundColor = Theme.accent
+            bubbleStack.backgroundColor = Theme.outgoingBubble
             rowStack.addArrangedSubview(spacer)
             rowStack.addArrangedSubview(bubbleColumn)
         } else {
-            bubbleStack.backgroundColor = Theme.backgroundTertiary
+            bubbleStack.backgroundColor = Theme.incomingBubble
             senderNameLabel.text = data.senderDisplayName
             rowStack.addArrangedSubview(senderAvatarImageView)
             rowStack.addArrangedSubview(bubbleColumn)

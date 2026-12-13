@@ -30,6 +30,7 @@
 		2D467309920A2C8A9DF5D565 /* ScanQRCodeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5A6962C0779989DD4A64B9 /* ScanQRCodeViewController.swift */; };
 		2E76E04DF1A447C0359BFE8B /* incoming_call_ring.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = B2F3F3D8AB0E764052611AEA /* incoming_call_ring.mp3 */; };
 		2F6CCACDD9E93598CF9E204B /* AMRCodec in Frameworks */ = {isa = PBXBuildFile; productRef = 6095E5493B7A0270649667F5 /* AMRCodec */; };
+		35F77670E18AE90FAFD91C3E /* EmberTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B57BA175D860CD35445EE7 /* EmberTokens.swift */; };
 		364E10AD59CD0F1727BB41EA /* SystemTipMessageCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE3F018CE1845A6A279978F /* SystemTipMessageCell.swift */; };
 		3C61AE5D1A72B08EF5F3EC6D /* IMStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 07ADF191AD7039FA6B899E7E /* IMStorage */; };
 		40533D31B36757999CD71E73 /* ConversationListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FE0167E8E8C013706DF83B /* ConversationListViewController.swift */; };
@@ -79,6 +80,7 @@
 		B4D4EDF98006BDCDAD271B46 /* TextSelectionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A8B15A7E069D34684A5286 /* TextSelectionController.swift */; };
 		B6C83ED8F8E140766B2E7D33 /* MessageAlertPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C50E815B16D6C055A8900B /* MessageAlertPlayer.swift */; };
 		C4229782D182711410CBEC1B /* TextKitLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6830A157A3918B56EE765AF /* TextKitLabel.swift */; };
+		CA836E320E6DC1ABB08C31FC /* EmberComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2263D7E6D8C639F12F2E4F68 /* EmberComponents.swift */; };
 		CDD9722F3A5A0B3869684D19 /* PlusMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 400CEB53F49721DDD023955F /* PlusMenuView.swift */; };
 		D39C275731BBA18DD72E1C1B /* AboutViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A605ADEEFEFF8E5A5674D9 /* AboutViewController.swift */; };
 		D50D77865C2E9DFF7B261829 /* FavGroupListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDF651A69DA130BE158D8EF1 /* FavGroupListViewController.swift */; };
@@ -117,6 +119,7 @@
 		17F97F20C13CF16B06EED3A5 /* MainTabBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabBarController.swift; sourceTree = "<group>"; };
 		1A7AF95FBB4F8D27A5F4067D /* MessageInputBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageInputBar.swift; sourceTree = "<group>"; };
 		1B712BFC45B9060DC3503548 /* MessageStatusIndicatorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageStatusIndicatorView.swift; sourceTree = "<group>"; };
+		2263D7E6D8C639F12F2E4F68 /* EmberComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberComponents.swift; sourceTree = "<group>"; };
 		25D8EA95D53B3D0A78B985BE /* ExtPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtPanelView.swift; sourceTree = "<group>"; };
 		278BCC3264FADA3C5FD49230 /* MarkdownTableRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownTableRenderer.swift; sourceTree = "<group>"; };
 		29D71A57B85DC64E3CCC00C7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -164,6 +167,7 @@
 		93FA326C9B762DCAB590F502 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A00822E7236C8497D7E1D66E /* FileMessageCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileMessageCell.swift; sourceTree = "<group>"; };
 		A0E388EB556B39D1EFCF7DEA /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		A5B57BA175D860CD35445EE7 /* EmberTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberTokens.swift; sourceTree = "<group>"; };
 		AD5904F1F07CC229CCF0DA07 /* VoiceMessageCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMessageCell.swift; sourceTree = "<group>"; };
 		AFAB5D24B5E967ACE03F1890 /* VoiceRecordingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordingController.swift; sourceTree = "<group>"; };
 		B0C50E815B16D6C055A8900B /* MessageAlertPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageAlertPlayer.swift; sourceTree = "<group>"; };
@@ -260,6 +264,8 @@
 				E3FE0167E8E8C013706DF83B /* ConversationListViewController.swift */,
 				82A66CD515543FC918230A83 /* ConversationViewController.swift */,
 				0E4C429A89F749F13C87CB2D /* CreateGroupViewController.swift */,
+				2263D7E6D8C639F12F2E4F68 /* EmberComponents.swift */,
+				A5B57BA175D860CD35445EE7 /* EmberTokens.swift */,
 				767A2D49F043AA9A82A8FFFB /* EmojiPanelView.swift */,
 				25D8EA95D53B3D0A78B985BE /* ExtPanelView.swift */,
 				BDF651A69DA130BE158D8EF1 /* FavGroupListViewController.swift */,
@@ -466,6 +472,8 @@
 				40533D31B36757999CD71E73 /* ConversationListViewController.swift in Sources */,
 				58655D10A6FADB326DBF61E1 /* ConversationViewController.swift in Sources */,
 				1D98913CD1F3FB5C84C16D69 /* CreateGroupViewController.swift in Sources */,
+				CA836E320E6DC1ABB08C31FC /* EmberComponents.swift in Sources */,
+				35F77670E18AE90FAFD91C3E /* EmberTokens.swift in Sources */,
 				E48899C747B0A0BD8C98A028 /* EmojiPanelView.swift in Sources */,
 				4C0E9667BF3FEAD9168A31CC /* ExtPanelView.swift in Sources */,
 				D50D77865C2E9DFF7B261829 /* FavGroupListViewController.swift in Sources */,

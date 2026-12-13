@@ -58,36 +58,39 @@ final class UserInfoViewController: UIViewController {
         avatarImageView.clipsToBounds = true
         avatarImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        nameLabel.font = .systemFont(ofSize: 18, weight: .semibold)
+        nameLabel.font = Ember.Typography.title.font
         nameLabel.textColor = Theme.textPrimary
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        mobileLabel.font = .systemFont(ofSize: 14)
+        mobileLabel.font = .rounded(ofSize: 14)
         mobileLabel.textColor = Theme.textSecondary
         mobileLabel.translatesAutoresizingMaskIntoConstraints = false
 
         sendMessageButton.setTitle("发消息", for: .normal)
-        sendMessageButton.setTitleColor(.white, for: .normal)
+        sendMessageButton.setTitleColor(Theme.textOnAccent, for: .normal)
         sendMessageButton.backgroundColor = Theme.accent
-        sendMessageButton.layer.cornerRadius = 6
-        sendMessageButton.titleLabel?.font = .systemFont(ofSize: 16)
+        sendMessageButton.layer.cornerRadius = 24
+        Ember.Shadow.applyAmberGlow(to: sendMessageButton.layer)
+        sendMessageButton.titleLabel?.font = Ember.Typography.button.font
         sendMessageButton.translatesAutoresizingMaskIntoConstraints = false
         sendMessageButton.addTarget(self, action: #selector(sendMessageTapped), for: .touchUpInside)
 
         videoCallButton.setTitle("视频聊天", for: .normal)
-        videoCallButton.setTitleColor(Theme.accent, for: .normal)
-        videoCallButton.layer.cornerRadius = 6
+        videoCallButton.setTitleColor(Theme.textPrimary, for: .normal)
+        videoCallButton.backgroundColor = Theme.surface
+        videoCallButton.layer.cornerRadius = 24
         videoCallButton.layer.borderWidth = 1
-        videoCallButton.layer.borderColor = Theme.accent.cgColor
-        videoCallButton.titleLabel?.font = .systemFont(ofSize: 16)
+        videoCallButton.layer.borderColor = Ember.Night.hairline.cgColor
+        videoCallButton.titleLabel?.font = Ember.Typography.button.font
         videoCallButton.translatesAutoresizingMaskIntoConstraints = false
         videoCallButton.addTarget(self, action: #selector(videoCallTapped), for: .touchUpInside)
 
         addFriendButton.setTitle("添加到通讯录", for: .normal)
-        addFriendButton.setTitleColor(.white, for: .normal)
+        addFriendButton.setTitleColor(Theme.textOnAccent, for: .normal)
         addFriendButton.backgroundColor = Theme.accent
-        addFriendButton.layer.cornerRadius = 6
-        addFriendButton.titleLabel?.font = .systemFont(ofSize: 16)
+        addFriendButton.layer.cornerRadius = 24
+        Ember.Shadow.applyAmberGlow(to: addFriendButton.layer)
+        addFriendButton.titleLabel?.font = Ember.Typography.button.font
         addFriendButton.translatesAutoresizingMaskIntoConstraints = false
         addFriendButton.addTarget(self, action: #selector(addFriendTapped), for: .touchUpInside)
 
@@ -103,7 +106,7 @@ final class UserInfoViewController: UIViewController {
         headerStack.translatesAutoresizingMaskIntoConstraints = false
 
         let separator = UIView()
-        separator.backgroundColor = Theme.separator
+        separator.backgroundColor = .clear
         separator.translatesAutoresizingMaskIntoConstraints = false
 
         scrollView.alwaysBounceVertical = true

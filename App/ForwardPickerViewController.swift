@@ -50,7 +50,7 @@ final class ForwardPickerViewController: UIViewController {
         tableView.register(ConversationListCell.self, forCellReuseIdentifier: ConversationListCell.reuseIdentifier)
         tableView.delegate = self
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(searchBar)

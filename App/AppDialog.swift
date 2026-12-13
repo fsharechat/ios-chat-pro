@@ -1,7 +1,7 @@
 import UIKit
 
 final class AppDialog: UIViewController {
-    static let destructiveColor = UIColor(red: 0.78, green: 0.15, blue: 0.15, alpha: 1)
+    static let destructiveColor = Theme.destructive
 
     private let message: String?
     private let actions = UIStackView()
@@ -24,12 +24,12 @@ final class AppDialog: UIViewController {
     func addTextField(required: Bool = false, _ configure: (UITextField) -> Void) {
         requiresText = required
         let field = UITextField()
-        field.font = .preferredFont(forTextStyle: .body)
+        field.font = .roundedPreferred(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
         field.textColor = Theme.textPrimary
-        field.tintColor = Theme.accent
-        field.backgroundColor = Theme.backgroundSecondary
-        field.layer.cornerRadius = 12
+        field.tintColor = Theme.orange
+        field.backgroundColor = Theme.backgroundPrimary
+        field.layer.cornerRadius = 24
         field.layer.cornerCurve = .continuous
         let padding = CGRect(x: 0, y: 0, width: 14, height: 1)
         field.leftView = UIView(frame: padding)
@@ -78,12 +78,13 @@ final class AppDialog: UIViewController {
     }
 
     func addAction(title: String, style: UIAlertAction.Style, handler: ((String) -> Void)? = nil) {
+        // Ember：主操作金色胶囊 + 暖黑字；危险操作珊瑚色胶囊；取消为 surfaceHi 胶囊。
         var config = UIButton.Configuration.filled()
-        config.title = title
-        config.cornerStyle = .medium
+        config.attributedTitle = AttributedString(title, attributes: AttributeContainer([.font: Ember.Typography.button.font]))
+        config.cornerStyle = .capsule
         config.baseBackgroundColor = style == .cancel ? Theme.backgroundTertiary :
             (style == .destructive ? Self.destructiveColor : Theme.accent)
-        config.baseForegroundColor = style == .cancel ? Theme.textPrimary : .white
+        config.baseForegroundColor = style == .cancel ? Theme.textPrimary : Ember.Color.onAmber
         let button = UIButton(configuration: config)
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
         button.addAction(UIAction { [weak self] _ in
@@ -106,20 +107,21 @@ final class AppDialog: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor.black.withAlphaComponent(0.42)
+        view.backgroundColor = Ember.Night.canvas.withAlphaComponent(0.62)
         view.accessibilityViewIsModal = true
         let body = UIStackView()
         body.axis = .vertical
         body.spacing = 12
-        for (text, style) in [(title, UIFont.TextStyle.headline), (message, .body)] {
+        for (text, isTitle) in [(title, true), (message, false)] {
             guard let text, !text.isEmpty else { continue }
             let label = UILabel()
-            label.font = .preferredFont(forTextStyle: style)
+            label.font = isTitle ? .roundedPreferred(forTextStyle: .title3, weight: .heavy)
+                : .roundedPreferred(forTextStyle: .body, weight: .medium)
             label.text = text
             label.textAlignment = .center
             label.numberOfLines = 0
             label.adjustsFontForContentSizeCategory = true
-            label.textColor = Theme.textPrimary
+            label.textColor = isTitle ? Theme.textPrimary : Theme.textSecondary
             body.addArrangedSubview(label)
         }
         if let input {
@@ -138,7 +140,10 @@ final class AppDialog: UIViewController {
         card.axis = .vertical
         card.spacing = 24
         card.backgroundColor = Theme.popupCard
-        card.layer.cornerRadius = 18
+        card.layer.cornerRadius = Ember.Radius.card
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 1
+        card.layer.borderColor = Ember.Night.hairline.cgColor
         card.isLayoutMarginsRelativeArrangement = true
         card.directionalLayoutMargins = .init(top: 24, leading: 20, bottom: 20, trailing: 20)
         card.translatesAutoresizingMaskIntoConstraints = false

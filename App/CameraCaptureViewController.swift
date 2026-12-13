@@ -87,7 +87,7 @@ final class CameraCaptureViewController: UIViewController {
 
         hintLabel.text = "轻触拍照，长按摄像"
         hintLabel.textColor = .white
-        hintLabel.font = .systemFont(ofSize: 13)
+        hintLabel.font = .rounded(ofSize: 13)
         hintLabel.layer.shadowColor = UIColor.black.cgColor
         hintLabel.layer.shadowOpacity = 0.6
         hintLabel.layer.shadowRadius = 2
@@ -105,7 +105,7 @@ final class CameraCaptureViewController: UIViewController {
 
         confirmButton.backgroundColor = .white
         confirmButton.setImage(UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold)), for: .normal)
-        confirmButton.tintColor = .systemGreen
+        confirmButton.tintColor = Theme.orange
         confirmButton.layer.cornerRadius = 32
         confirmButton.addTarget(self, action: #selector(confirmTapped), for: .touchUpInside)
 
@@ -409,7 +409,7 @@ final class CameraCaptureViewController: UIViewController {
     private func showToast(_ text: String) {
         let label = UILabel()
         label.text = text
-        label.font = .systemFont(ofSize: 14)
+        label.font = .rounded(ofSize: 14)
         label.textColor = .white
         label.backgroundColor = UIColor(white: 0, alpha: 0.7)
         label.textAlignment = .center
@@ -499,7 +499,7 @@ private final class CaptureButtonView: UIView {
         addSubview(innerView)
 
         progressLayer.fillColor = UIColor.clear.cgColor
-        progressLayer.strokeColor = UIColor.systemGreen.cgColor
+        progressLayer.strokeColor = Theme.orange.cgColor
         progressLayer.lineWidth = 5
         progressLayer.lineCap = .round
         progressLayer.strokeEnd = 0

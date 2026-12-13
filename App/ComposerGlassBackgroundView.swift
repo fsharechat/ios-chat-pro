@@ -40,7 +40,7 @@ final class ComposerGlassBackgroundView: UIView {
             ? Theme.composerOpaqueBackground : Theme.composerTint
         material.layer.borderWidth = UIAccessibility.isDarkerSystemColorsEnabled ? 1 : 1 / UIScreen.main.scale
         material.layer.borderColor = Theme.composerBorder.resolvedColor(with: traitCollection).cgColor
-        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowColor = Ember.Night.canvas.cgColor
         layer.shadowOpacity = dark ? 0.22 : 0.12
         layer.shadowRadius = 12
         layer.shadowOffset = CGSize(width: 0, height: 3)

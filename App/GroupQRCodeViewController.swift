@@ -25,7 +25,7 @@ final class GroupQRCodeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = Theme.backgroundPrimary
         layoutViews()
         avatarView.setAvatar(urlString: portraitURL, displayName: groupName)
         nameLabel.text = groupName
@@ -34,7 +34,7 @@ final class GroupQRCodeViewController: UIViewController {
 
     private func layoutViews() {
         avatarView.translatesAutoresizingMaskIntoConstraints = false
-        nameLabel.font = .systemFont(ofSize: 18, weight: .semibold)
+        nameLabel.font = .rounded(ofSize: 18, weight: .semibold)
         nameLabel.textAlignment = .center
         nameLabel.translatesAutoresizingMaskIntoConstraints = false
         qrImageView.contentMode = .scaleAspectFit

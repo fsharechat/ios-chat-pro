@@ -18,7 +18,7 @@ final class SystemTipMessageCell: UITableViewCell {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private func layoutViews() {
-        label.font = .systemFont(ofSize: 12)
+        label.font = .rounded(ofSize: 12)
         label.textColor = Theme.textPrimary.withAlphaComponent(0.6)
         label.textAlignment = .center
         label.numberOfLines = 0

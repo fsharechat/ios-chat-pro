@@ -31,9 +31,9 @@ final class ThemeViewController: UIViewController {
             let icon: String
             let color: UIColor
             switch mode {
-            case .light: (icon, color) = ("sun.max.fill", .systemOrange)
-            case .dark: (icon, color) = ("moon.fill", .systemIndigo)
-            case .system: (icon, color) = ("circle.lefthalf.filled", Theme.accent)
+            case .light: (icon, color) = ("sun.max.fill", Theme.gold)
+            case .dark: (icon, color) = ("moon.fill", Theme.violet)
+            case .system: (icon, color) = ("circle.lefthalf.filled", Theme.orange)
             }
             let check = UIImageView(image: UIImage(systemName: "checkmark"))
             check.tintColor = Theme.accent

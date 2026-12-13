@@ -90,7 +90,7 @@ final class FavGroupCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = Theme.backgroundPrimary
 
-        nameLabel.font = .systemFont(ofSize: 16)
+        nameLabel.font = .rounded(ofSize: 16)
         nameLabel.textColor = Theme.textPrimary
 
         let stack = UIStackView(arrangedSubviews: [avatarImageView, nameLabel])

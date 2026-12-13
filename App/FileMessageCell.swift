@@ -39,18 +39,16 @@ final class FileMessageCell: UITableViewCell {
     }
 
     private func layoutViews() {
-        bubbleView.layer.cornerRadius = 16
+        bubbleView.layer.cornerRadius = Theme.bubbleCornerRadius
         bubbleView.layer.borderWidth = 0.5
         bubbleView.layer.borderColor = Theme.separator.cgColor
-        bubbleView.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark ? .secondarySystemBackground : .white
-        }
+        bubbleView.backgroundColor = Theme.surface
         bubbleView.isUserInteractionEnabled = true
         bubbleView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(bubbleTapped)))
 
         badgeView.layer.cornerRadius = 8
         badgeView.layer.masksToBounds = true
-        badgeLabel.font = .systemFont(ofSize: 11, weight: .bold)
+        badgeLabel.font = .rounded(ofSize: 11, weight: .bold)
         badgeLabel.textColor = .white
         badgeLabel.textAlignment = .center
         badgeLabel.adjustsFontSizeToFitWidth = true
@@ -67,12 +65,12 @@ final class FileMessageCell: UITableViewCell {
         foldLayer.fillColor = UIColor(white: 1, alpha: 0.35).cgColor
         badgeView.layer.addSublayer(foldLayer)
 
-        nameLabel.font = .systemFont(ofSize: 15)
+        nameLabel.font = .rounded(ofSize: 15)
         nameLabel.numberOfLines = 2
         nameLabel.lineBreakMode = .byTruncatingMiddle
         nameLabel.textColor = Theme.textPrimary
 
-        statusLabel.font = .systemFont(ofSize: 12)
+        statusLabel.font = .rounded(ofSize: 12)
         statusLabel.textColor = Theme.textSecondary
 
         let textStack = UIStackView(arrangedSubviews: [nameLabel, statusLabel])
@@ -100,7 +98,7 @@ final class FileMessageCell: UITableViewCell {
         ])
 
         // 群聊接收方向的发送者昵称，样式与 TextMessageCell 一致。
-        senderNameLabel.font = .systemFont(ofSize: 12)
+        senderNameLabel.font = .rounded(ofSize: 12)
         senderNameLabel.textColor = Theme.textPrimary.withAlphaComponent(0.6)
 
         bubbleColumn.axis = .vertical
@@ -194,17 +192,17 @@ final class FileMessageCell: UITableViewCell {
 
     private static func badgeColor(forExtension ext: String) -> UIColor {
         switch ext {
-        case "pdf": return UIColor(red: 0.91, green: 0.30, blue: 0.24, alpha: 1)
-        case "doc", "docx", "pages": return UIColor(red: 0.26, green: 0.52, blue: 0.96, alpha: 1)
-        case "xls", "xlsx", "csv", "numbers": return UIColor(red: 0.13, green: 0.66, blue: 0.42, alpha: 1)
-        case "ppt", "pptx", "key": return UIColor(red: 0.95, green: 0.55, blue: 0.15, alpha: 1)
-        case "zip", "rar", "7z", "tar", "gz": return UIColor(red: 0.55, green: 0.50, blue: 0.75, alpha: 1)
-        case "txt", "md", "rtf": return UIColor(red: 0.45, green: 0.55, blue: 0.62, alpha: 1)
-        case "exe", "msi", "dmg", "pkg", "apk", "ipa": return UIColor(red: 0.20, green: 0.60, blue: 0.65, alpha: 1)
-        case "jpg", "jpeg", "png", "gif", "webp", "heic", "bmp": return UIColor(red: 0.90, green: 0.42, blue: 0.60, alpha: 1)
-        case "mp3", "wav", "m4a", "flac", "aac", "amr": return UIColor(red: 0.42, green: 0.44, blue: 0.88, alpha: 1)
-        case "mp4", "mov", "mkv", "avi", "wmv", "flv": return UIColor(red: 0.62, green: 0.40, blue: 0.90, alpha: 1)
-        default: return UIColor(red: 0.60, green: 0.63, blue: 0.68, alpha: 1)
+        case "pdf": return Ember.Night.coral
+        case "doc", "docx", "pages": return Ember.Night.violet
+        case "xls", "xlsx", "csv", "numbers": return UIColor(emberHex: 0xD99A2B)
+        case "ppt", "pptx", "key": return Ember.Night.orange
+        case "zip", "rar", "7z", "tar", "gz": return UIColor(emberHex: 0x9A5BD6)
+        case "txt", "md", "rtf": return UIColor(emberHex: 0x8C6F63)
+        case "exe", "msi", "dmg", "pkg", "apk", "ipa": return UIColor(emberHex: 0xB8543A)
+        case "jpg", "jpeg", "png", "gif", "webp", "heic", "bmp": return Ember.Night.magenta
+        case "mp3", "wav", "m4a", "flac", "aac", "amr": return UIColor(emberHex: 0x5A3BD9)
+        case "mp4", "mov", "mkv", "avi", "wmv", "flv": return UIColor(emberHex: 0xB0349F)
+        default: return UIColor(emberHex: 0x6E5A52)
         }
     }
 }

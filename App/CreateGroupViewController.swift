@@ -62,7 +62,7 @@ final class CreateGroupViewController: UIViewController {
         tableView.register(ContactListCell.self, forCellReuseIdentifier: ContactListCell.reuseIdentifier)
         tableView.delegate = self
         tableView.backgroundColor = Theme.backgroundPrimary
-        tableView.separatorColor = Theme.backgroundTertiary
+        tableView.separatorStyle = .none
         tableView.sectionIndexColor = Theme.accent
         tableView.translatesAutoresizingMaskIntoConstraints = false
 

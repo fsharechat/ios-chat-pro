@@ -18,12 +18,12 @@ final class TimeHeaderCell: UITableViewCell {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private func layoutViews() {
-        pill.backgroundColor = UIColor(white: 0.5, alpha: 0.2)
+        pill.backgroundColor = Theme.surface
         pill.layer.cornerRadius = 10
         pill.translatesAutoresizingMaskIntoConstraints = false
 
-        label.font = .systemFont(ofSize: 11)
-        label.textColor = UIColor(white: 0.35, alpha: 1)
+        label.font = .rounded(ofSize: 11, weight: .semibold).monospacedDigits
+        label.textColor = Theme.textSecondary
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false
 

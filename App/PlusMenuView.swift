@@ -109,8 +109,11 @@ final class PlusMenuView: UIView {
 
         card.backgroundColor = Theme.popupCard
         card.layer.cornerRadius = Theme.cardCornerRadius
-        card.layer.shadowColor = UIColor.black.cgColor
-        card.layer.shadowOpacity = 0.18
+        card.layer.cornerCurve = .continuous
+        card.layer.borderWidth = 1
+        card.layer.borderColor = Ember.Night.hairline.cgColor
+        card.layer.shadowColor = Ember.Night.canvas.cgColor
+        card.layer.shadowOpacity = 0.45
         card.layer.shadowRadius = 16
         card.layer.shadowOffset = CGSize(width: 0, height: 4)
         card.frame = cardFrame
@@ -121,11 +124,6 @@ final class PlusMenuView: UIView {
             row.frame = CGRect(x: 0, y: Self.rowHeight * CGFloat(index), width: Self.cardWidth, height: Self.rowHeight)
             card.addSubview(row)
 
-            if index > 0 {
-                let separator = UIView(frame: CGRect(x: 20, y: row.frame.minY, width: Self.cardWidth - 20, height: 1 / UIScreen.main.scale))
-                separator.backgroundColor = Theme.backgroundTertiary
-                card.addSubview(separator)
-            }
         }
 
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(backdropTapped(_:))))
@@ -134,7 +132,7 @@ final class PlusMenuView: UIView {
     private func makeRow(item: Item, index: Int) -> UIControl {
         let row = UIButton(type: .system)
         row.tag = index
-        let tint = item.isDestructive ? UIColor.systemRed : Theme.textPrimary
+        let tint = item.isDestructive ? Theme.destructive : Theme.textPrimary
 
         let icon = UIImageView(image: UIImage(systemName: item.symbolName))
         icon.tintColor = tint
@@ -144,7 +142,7 @@ final class PlusMenuView: UIView {
 
         let label = UILabel()
         label.text = item.title
-        label.font = .systemFont(ofSize: 16)
+        label.font = Ember.Typography.rowTitle.font
         label.textColor = tint
         label.isUserInteractionEnabled = false
         label.translatesAutoresizingMaskIntoConstraints = false
