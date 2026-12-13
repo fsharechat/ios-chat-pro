@@ -47,7 +47,7 @@ final class SettingsViewController: UIViewController {
 
         var config = UIButton.Configuration.filled()
         config.title = "退出登录"
-        config.baseBackgroundColor = logoutRed
+        config.baseBackgroundColor = AppDialog.destructiveColor
         config.baseForegroundColor = .white
         config.cornerStyle = .fixed
         config.background.cornerRadius = 16
@@ -58,80 +58,11 @@ final class SettingsViewController: UIViewController {
     }
 
     private func logoutTapped() {
-        let alert = LogoutConfirmationController()
-        alert.modalPresentationStyle = .overFullScreen
-        alert.modalTransitionStyle = .crossDissolve
-        alert.onConfirm = onLogoutConfirmed
-        present(alert, animated: true)
-    }
-}
-
-private let logoutRed = UIColor(red: 0.78, green: 0.15, blue: 0.15, alpha: 1)
-
-private final class LogoutConfirmationController: UIViewController {
-    var onConfirm: (() -> Void)?
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = UIColor.black.withAlphaComponent(0.42)
-        view.accessibilityViewIsModal = true
-
-        let title = UILabel()
-        title.font = .preferredFont(forTextStyle: .headline)
-        title.text = "退出登录"
-        let message = UILabel()
-        message.font = .preferredFont(forTextStyle: .body)
-        message.text = "确定要退出当前账号吗？"
-        for label in [title, message] {
-            label.textAlignment = .center
-            label.numberOfLines = 0
-            label.adjustsFontForContentSizeCategory = true
-            label.textColor = Theme.textPrimary
+        let alert = AppDialog(title: "退出登录", message: "确定要退出当前账号吗？")
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "确认退出", style: .destructive) { [weak self] _ in
+            self?.onLogoutConfirmed?()
         }
-        let cancel = button("取消", background: Theme.backgroundTertiary, foreground: Theme.textPrimary)
-        cancel.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .primaryActionTriggered)
-        let confirm = button("确认退出", background: logoutRed, foreground: .white)
-        confirm.addAction(UIAction { [weak self] _ in
-            guard let self, !self.isBeingDismissed else { return }
-            self.dismiss(animated: true, completion: self.onConfirm)
-        }, for: .primaryActionTriggered)
-        let actions = UIStackView(arrangedSubviews: [cancel, confirm])
-        actions.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
-        actions.distribution = .fillEqually
-        actions.spacing = 12
-        let card = UIStackView(arrangedSubviews: [title, message, actions])
-        card.axis = .vertical
-        card.spacing = 12
-        card.setCustomSpacing(24, after: message)
-        card.backgroundColor = Theme.popupCard
-        card.layer.cornerRadius = 18
-        card.isLayoutMarginsRelativeArrangement = true
-        card.directionalLayoutMargins = .init(top: 24, leading: 20, bottom: 20, trailing: 20)
-        card.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(card)
-        let width = card.widthAnchor.constraint(equalToConstant: 332)
-        width.priority = .defaultHigh
-        NSLayoutConstraint.activate([
-            card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            card.widthAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.widthAnchor, constant: -32),
-            width
-        ])
-    }
-
-    override func accessibilityPerformEscape() -> Bool {
-        dismiss(animated: true)
-        return true
-    }
-
-    private func button(_ title: String, background: UIColor, foreground: UIColor) -> UIButton {
-        var config = UIButton.Configuration.filled()
-        config.title = title
-        config.baseBackgroundColor = background
-        config.baseForegroundColor = foreground
-        config.cornerStyle = .medium
-        let button = UIButton(configuration: config)
-        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
-        return button
+        present(alert, animated: true)
     }
 }

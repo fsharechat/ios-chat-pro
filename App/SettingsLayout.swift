@@ -58,9 +58,16 @@ enum SettingsLayout {
     }
 
     static func navigationRow(_ title: String, icon: String, color: UIColor, action: @escaping () -> Void) -> UIView {
+        return row(title, icon: icon, color: color, accessory: chevron(), action: action)
+    }
+
+    static func chevron() -> UIImageView {
         let arrow = UIImageView(image: UIImage(systemName: "chevron.forward"))
         arrow.tintColor = Theme.textSecondary
-        return row(title, icon: icon, color: color, accessory: arrow, action: action)
+        arrow.contentMode = .center
+        arrow.setContentHuggingPriority(.required, for: .horizontal)
+        arrow.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return arrow
     }
 
     static func row(_ title: String, icon: String, color: UIColor, accessory: UIView,
@@ -77,9 +84,25 @@ enum SettingsLayout {
         label.numberOfLines = 0
         label.isAccessibilityElement = false
         label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return contentRow(title, leading: image, label: label, accessory: accessory, action: action)
+    }
+
+    static func avatarRow(_ title: String, avatar: UIView, label: UILabel, action: @escaping () -> Void) -> UIView {
+        NSLayoutConstraint.activate([
+            avatar.widthAnchor.constraint(equalToConstant: 56),
+            avatar.heightAnchor.constraint(equalToConstant: 56)
+        ])
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = Theme.textPrimary
+        return contentRow(title, leading: avatar, label: label, accessory: chevron(), action: action)
+    }
+
+    private static func contentRow(_ title: String, leading: UIView, label: UILabel, accessory: UIView,
+                                   action: (() -> Void)?) -> UIView {
         accessory.setContentHuggingPriority(.required, for: .horizontal)
         accessory.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let content = UIStackView(arrangedSubviews: [image, label, accessory])
+        let content = UIStackView(arrangedSubviews: [leading, label, accessory])
         content.alignment = .center
         content.spacing = iconSpacing
         content.isLayoutMarginsRelativeArrangement = true

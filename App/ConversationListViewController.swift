@@ -150,21 +150,21 @@ private extension ConversationListViewController {
     }
 
     func confirmDestructive(title: String, action: @escaping () throws -> Void) {
-        let alert = UIAlertController(title: title, message: "此操作不可撤销。", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "确认", style: .destructive) { [weak self] _ in
+        let alert = AppDialog(title: title, message: "此操作不可撤销。")
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "确认", style: .destructive) { [weak self] _ in
             do {
                 try action()
             } catch {
                 self?.showStorageError(error)
             }
-        })
+        }
         present(alert, animated: true)
     }
 
     func showStorageError(_ error: Error) {
-        let alert = UIAlertController(title: "操作失败", message: error.localizedDescription, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = AppDialog(title: "操作失败", message: error.localizedDescription)
+        alert.addAction(title: "好", style: .default)
         present(alert, animated: true)
     }
 }

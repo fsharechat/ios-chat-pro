@@ -150,19 +150,19 @@ final class SingleConversationInfoViewController: UIViewController {
     }
 
     private func handleClearMessagesTapped() {
-        let alert = UIAlertController(title: "清空聊天记录", message: "清空后不可恢复，确认操作？", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "确认", style: .destructive) { [weak self] _ in
+        let alert = AppDialog(title: "清空聊天记录", message: "清空后不可恢复，确认操作？")
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "确认", style: .destructive) { [weak self] _ in
             self?.viewModel.clearMessages { result in
                 DispatchQueue.main.async {
                     if case .failure = result {
-                        let err = UIAlertController(title: "清空失败", message: "请稍后重试", preferredStyle: .alert)
-                        err.addAction(UIAlertAction(title: "好", style: .default))
+                        let err = AppDialog(title: "清空失败", message: "请稍后重试")
+                        err.addAction(title: "好", style: .default)
                         self?.present(err, animated: true)
                     }
                 }
             }
-        })
+        }
         present(alert, animated: true)
     }
 

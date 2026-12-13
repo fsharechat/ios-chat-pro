@@ -392,10 +392,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             scanViewController.navigationController?.pushViewController(groupInfoViewController, animated: true)
         case nil:
-            let alert = UIAlertController(title: "扫描结果", message: raw, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default) { [weak scanViewController] _ in
+            let alert = AppDialog(title: "扫描结果", message: raw)
+            alert.addAction(title: "好", style: .default) { [weak scanViewController] _ in
                 scanViewController?.resumeScanning()
-            })
+            }
             scanViewController.present(alert, animated: true)
         }
     }
@@ -826,12 +826,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let message = audioOnly
             ? "需要访问麦克风才能进行语音通话,请前往系统设置开启权限"
             : "需要访问麦克风和摄像头才能进行视频通话,请前往系统设置开启权限"
-        let alert = UIAlertController(title: "无法发起通话", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "前往设置", style: .default) { _ in
+        let alert = AppDialog(title: "无法发起通话", message: message)
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "前往设置", style: .default) { _ in
             guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else { return }
             UIApplication.shared.open(settingsURL)
-        })
+        }
         topmostPresentedViewController()?.present(alert, animated: true)
     }
 }

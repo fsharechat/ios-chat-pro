@@ -189,10 +189,10 @@ final class CameraCaptureViewController: UIViewController {
     }
 
     private func showPermissionAlert() {
-        let alert = UIAlertController(title: "无法使用相机", message: "请在 设置-隐私-相机 中允许访问相机", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default) { [weak self] _ in
+        let alert = AppDialog(title: "无法使用相机", message: "请在 设置-隐私-相机 中允许访问相机")
+        alert.addAction(title: "好", style: .default) { [weak self] _ in
             self?.dismiss(animated: true)
-        })
+        }
         present(alert, animated: true)
     }
 

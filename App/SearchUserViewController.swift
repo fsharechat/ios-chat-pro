@@ -78,16 +78,15 @@ final class SearchUserViewController: UIViewController {
     }
 
     private func presentReasonPrompt(for row: ContactRow) {
-        let alert = UIAlertController(title: "添加朋友", message: "向 \(row.displayName) 发送好友请求", preferredStyle: .alert)
+        let alert = AppDialog(title: "添加朋友", message: "向 \(row.displayName) 发送好友请求")
         alert.addTextField { [weak self] textField in
             textField.placeholder = "验证消息（可选）"
             textField.text = self?.viewModel.defaultRequestReason
         }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "发送", style: .default) { [weak self, weak alert] _ in
-            let reason = alert?.textFields?.first?.text ?? ""
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "发送", style: .default) { [weak self] reason in
             self?.sendFriendRequest(to: row.uid, reason: reason)
-        })
+        }
         present(alert, animated: true)
     }
 
@@ -105,10 +104,10 @@ final class SearchUserViewController: UIViewController {
     }
 
     private func presentResultAlert(title: String, message: String, dismissAfter: Bool) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default) { [weak self] _ in
+        let alert = AppDialog(title: title, message: message)
+        alert.addAction(title: "好", style: .default) { [weak self] _ in
             if dismissAfter { self?.navigationController?.popViewController(animated: true) }
-        })
+        }
         present(alert, animated: true)
     }
 }

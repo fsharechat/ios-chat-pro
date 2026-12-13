@@ -228,8 +228,8 @@ final class ScanQRCodeViewController: UIViewController {
     }
 
     private func presentNoCodeFoundAlert() {
-        let alert = UIAlertController(title: nil, message: "未发现二维码", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = AppDialog(title: nil, message: "未发现二维码")
+        alert.addAction(title: "好", style: .default)
         present(alert, animated: true)
     }
 }

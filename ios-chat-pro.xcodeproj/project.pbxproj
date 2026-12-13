@@ -36,6 +36,7 @@
 		42817FDACD1A84A336066261 /* LocationPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFD92E47E6C5AE1CD51B7EE /* LocationPickerViewController.swift */; };
 		471B25795C53FC319DED0CCD /* MentionPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE65FB3E4BBBDBC011338C7 /* MentionPickerViewController.swift */; };
 		47A9ADF6067FC38530A2ABEA /* ForwardPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B65530874C01F08C0C8B669 /* ForwardPickerViewController.swift */; };
+		4A065D87189730D6C8F06D23 /* AppDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 759C4E33EE17DD32B44B7544 /* AppDialog.swift */; };
 		4C0E9667BF3FEAD9168A31CC /* ExtPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D8EA95D53B3D0A78B985BE /* ExtPanelView.swift */; };
 		5178BA7DEFDD3B7EBEFDABE3 /* SearchMessageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4CDE3524198DE5097D7D78B /* SearchMessageViewController.swift */; };
 		52B4F0690E1E1CDC8B8CBA7D /* ServerNodePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09E264C88708CED137CE8867 /* ServerNodePickerView.swift */; };
@@ -151,6 +152,7 @@
 		7044AD6B3681821E10EBBD77 /* TextValueRowCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextValueRowCell.swift; sourceTree = "<group>"; };
 		70F222396AF7C79B1E385A67 /* GroupNoticeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNoticeViewController.swift; sourceTree = "<group>"; };
 		71A8B15A7E069D34684A5286 /* TextSelectionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSelectionController.swift; sourceTree = "<group>"; };
+		759C4E33EE17DD32B44B7544 /* AppDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDialog.swift; sourceTree = "<group>"; };
 		767A2D49F043AA9A82A8FFFB /* EmojiPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPanelView.swift; sourceTree = "<group>"; };
 		77BB2A466F11B8F6C40A2F3D /* SettingsLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLayout.swift; sourceTree = "<group>"; };
 		78334B401B5DBB1CF612CF05 /* RemoveGroupMemberViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoveGroupMemberViewController.swift; sourceTree = "<group>"; };
@@ -241,6 +243,7 @@
 				53A605ADEEFEFF8E5A5674D9 /* AboutViewController.swift */,
 				929AC72577A219C38775E51D /* AddGroupMemberViewController.swift */,
 				93FA326C9B762DCAB590F502 /* AppDelegate.swift */,
+				759C4E33EE17DD32B44B7544 /* AppDialog.swift */,
 				DC9EF02E062FD6C49FC6F8D9 /* AppHeaderBar.swift */,
 				E6EDC3D98B09747EAECE1237 /* AppNavigationController.swift */,
 				B32527AED5E034C0D3BC2B74 /* Assets.xcassets */,
@@ -448,6 +451,7 @@
 				D39C275731BBA18DD72E1C1B /* AboutViewController.swift in Sources */,
 				92EE14C2D330B858ECE87B6C /* AddGroupMemberViewController.swift in Sources */,
 				AC4CF93C08183929C472085A /* AppDelegate.swift in Sources */,
+				4A065D87189730D6C8F06D23 /* AppDialog.swift in Sources */,
 				A75FCD387555CBC8F03D73FE /* AppHeaderBar.swift in Sources */,
 				053F46124BBD245980566AC3 /* AppNavigationController.swift in Sources */,
 				2B03B7D44659C520AEFC917E /* AvatarImageView.swift in Sources */,

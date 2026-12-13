@@ -357,28 +357,29 @@ final class GroupInfoViewController: UIViewController {
 
     private func handleGroupNameTapped() {
         guard viewModel.canModifyInfo else { return }
-        let alert = UIAlertController(title: "修改群名", message: nil, preferredStyle: .alert)
-        alert.addTextField { [weak self] tf in
+        let alert = AppDialog(title: "修改群名", message: nil)
+        alert.addTextField(required: true) { [weak self] tf in
             tf.text = self?.viewModel.group?.name
             tf.placeholder = "群聊名称"
         }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "保存", style: .default) { [weak self, weak alert] _ in
-            guard let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "保存", style: .default) { [weak self] text in
+            let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return }
             self?.viewModel.renameGroup(name) { result in
                 DispatchQueue.main.async {
                     if case .failure = result { self?.showAlert(title: "修改失败", message: "请稍后重试") }
                 }
             }
-        })
+        }
         present(alert, animated: true)
     }
 
     private func handleMyNicknameTapped() {
-        let alert = UIAlertController(title: "我在本群的昵称", message: nil, preferredStyle: .alert)
-        alert.addTextField { tf in tf.placeholder = "输入昵称（仅本地展示）" }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "确定", style: .default))
+        let alert = AppDialog(title: "我在本群的昵称", message: nil)
+        alert.addTextField(required: true) { tf in tf.placeholder = "输入昵称（仅本地展示）" }
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "确定", style: .default)
         present(alert, animated: true)
     }
 
@@ -393,15 +394,15 @@ final class GroupInfoViewController: UIViewController {
     }
 
     private func confirmAction(title: String, message: String, onConfirm: @escaping () -> Void) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "确认", style: .destructive) { _ in onConfirm() })
+        let alert = AppDialog(title: title, message: message)
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "确认", style: .destructive) { _ in onConfirm() }
         present(alert, animated: true)
     }
 
     private func showAlert(title: String, message: String) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = AppDialog(title: title, message: message)
+        alert.addAction(title: "好", style: .default)
         present(alert, animated: true)
     }
 }

@@ -1046,19 +1046,19 @@ final class ConversationViewController: UIViewController {
         viewModel.recallMessage(row: message) { [weak self] success in
             DispatchQueue.main.async {
                 guard !success else { return }
-                let alert = UIAlertController(title: "撤回失败", message: "消息撤回失败，请稍后重试", preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "确定", style: .default))
+                let alert = AppDialog(title: "撤回失败", message: "消息撤回失败，请稍后重试")
+                alert.addAction(title: "确定", style: .default)
                 self?.present(alert, animated: true)
             }
         }
     }
 
     private func handleDelete(message: StoredMessageRow) {
-        let alert = UIAlertController(title: "删除消息", message: "删除后无法恢复，确认删除？", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "删除", style: .destructive) { [weak self] _ in
+        let alert = AppDialog(title: "删除消息", message: "删除后无法恢复，确认删除？")
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "删除", style: .destructive) { [weak self] _ in
             self?.viewModel.deleteMessage(row: message)
-        })
+        }
         present(alert, animated: true)
     }
 
@@ -1206,8 +1206,8 @@ extension ConversationViewController: QLPreviewControllerDataSource {
             } completion: { [weak self] result in
                 self?.refreshFileCell(for: message)
                 if case .failure = result {
-                    let alert = UIAlertController(title: "下载失败", message: "文件下载失败，请稍后重试", preferredStyle: .alert)
-                    alert.addAction(UIAlertAction(title: "好", style: .default))
+                    let alert = AppDialog(title: "下载失败", message: "文件下载失败，请稍后重试")
+                    alert.addAction(title: "好", style: .default)
                     self?.present(alert, animated: true)
                 }
             }

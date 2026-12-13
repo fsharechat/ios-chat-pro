@@ -183,16 +183,15 @@ final class UserInfoViewController: UIViewController {
     @objc private func videoCallTapped() { onVideoCall?() }
 
     @objc private func addFriendTapped() {
-        let alert = UIAlertController(title: "添加朋友", message: "向 \(nameLabel.text ?? userId) 发送好友请求", preferredStyle: .alert)
+        let alert = AppDialog(title: "添加朋友", message: "向 \(nameLabel.text ?? userId) 发送好友请求")
         alert.addTextField { [weak self] textField in
             textField.placeholder = "验证消息（可选）"
             textField.text = self?.friendRequestDefaultReason
         }
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "发送", style: .default) { [weak self, weak alert] _ in
-            let reason = alert?.textFields?.first?.text ?? ""
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "发送", style: .default) { [weak self] reason in
             self?.performSendFriendRequest(reason: reason)
-        })
+        }
         present(alert, animated: true)
     }
 
@@ -213,8 +212,8 @@ final class UserInfoViewController: UIViewController {
     }
 
     private func presentResultAlert(title: String, message: String) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default))
+        let alert = AppDialog(title: title, message: message)
+        alert.addAction(title: "好", style: .default)
         present(alert, animated: true)
     }
 }

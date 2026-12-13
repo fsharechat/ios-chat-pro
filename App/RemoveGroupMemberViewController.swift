@@ -90,11 +90,11 @@ final class RemoveGroupMemberViewController: UIViewController {
     @objc private func removeTapped() {
         let uids = viewModel.removableMembers.map(\.uid).filter { selectedUids.contains($0) }
         guard !uids.isEmpty else { return }
-        let alert = UIAlertController(title: nil, message: "确定将 \(uids.count) 位成员移出群聊？", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "移除", style: .destructive) { [weak self] _ in
+        let alert = AppDialog(title: nil, message: "确定将 \(uids.count) 位成员移出群聊？")
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "移除", style: .destructive) { [weak self] _ in
             self?.performRemove(uids)
-        })
+        }
         present(alert, animated: true)
     }
 
@@ -107,8 +107,8 @@ final class RemoveGroupMemberViewController: UIViewController {
                 self.onMembersRemoved?()
             case .failure:
                 self.updateRemoveButton()
-                let alert = UIAlertController(title: "移除失败", message: "请稍后重试", preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "好", style: .default))
+                let alert = AppDialog(title: "移除失败", message: "请稍后重试")
+                alert.addAction(title: "好", style: .default)
                 self.present(alert, animated: true)
             }
         }
