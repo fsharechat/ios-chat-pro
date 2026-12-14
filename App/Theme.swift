@@ -38,8 +38,12 @@ public enum Theme {
     public static let magenta = Ember.Color.magenta
     /// 危险操作（删除、退出、挂断），取代系统红。
     public static let destructive = Ember.Color.coral
-    /// 未读角标、提醒圆点。
-    public static let badge = Ember.Color.orange
+    /// 未读角标、提醒圆点：保持红底白字，与 Android 一致（浅色 #FA5151，深色 #FF6961）。
+    public static let badge = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(emberHex: 0xFF6961) : UIColor(emberHex: 0xFA5151)
+    }
+    /// 未读角标上的数字。
+    public static let badgeText = UIColor.white
     /// 实色链接元素（定位点、图标底色）。
     public static let link = Ember.Color.orange
 

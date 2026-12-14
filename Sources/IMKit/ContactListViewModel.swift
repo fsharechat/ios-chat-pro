@@ -34,7 +34,7 @@ public final class ContactListViewModel {
             if user.displayName == nil && user.name == nil {
                 unresolvedUids.append(user.uid)
             }
-            let displayName = user.displayName ?? user.name ?? user.uid
+            let displayName = user.preferredName ?? user.uid
             return ContactRow(
                 uid: user.uid,
                 displayName: displayName,

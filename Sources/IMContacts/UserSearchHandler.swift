@@ -43,7 +43,8 @@ public final class UserSearchHandler: MessageHandler {
                     portrait: user.hasPortrait ? user.portrait : nil,
                     mobile: user.hasMobile ? user.mobile : nil,
                     gender: Int(user.gender),
-                    updateDt: user.updateDt
+                    updateDt: user.updateDt,
+                    email: user.hasEmail ? user.email : nil
                 )
             }
             tracker.resolve(wireMessageId: frame.header.messageId, result: .success(result.entry.map(\.uid)))

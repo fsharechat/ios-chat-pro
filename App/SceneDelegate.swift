@@ -362,6 +362,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 storage: environment.storage,
                 isSelf: uid == environment.imClient?.userId
             )
+            configureUserInfo(userInfoViewController, uid: uid)
             userInfoViewController.sendFriendRequest = { [weak self] reason, completion in
                 self?.environment.contactSyncService?.sendFriendRequest(to: uid, reason: reason, completion: completion)
             }
@@ -406,7 +407,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let user = try? environment.storage.users.user(uid: uid)
         let row = ConversationRow(
             conversationType: .single, target: uid, line: 0,
-            displayName: user?.displayName ?? user?.name ?? uid,
+            displayName: user?.preferredName ?? uid,
             avatarURL: user?.portrait, previewText: "",
             timestamp: 0, unreadCount: 0, hasUnreadMention: false,
             isTop: false, isMuted: false, lastMessageStatus: nil
@@ -483,6 +484,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             groupInfoViewController.onMemberTapped = { [weak self, weak groupInfoViewController] uid in
                 guard let self else { return }
                 let userInfoVC = UserInfoViewController(userId: uid, storage: self.environment.storage)
+                self.configureUserInfo(userInfoVC, uid: uid)
                 userInfoVC.onSendMessage = { [weak self, weak groupInfoViewController] in
                     guard let self else { return }
                     let conversationViewModel = ConversationViewModel(
@@ -506,7 +508,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                         conversationType: .single,
                         target: uid,
                         line: 0,
-                        displayName: user?.displayName ?? user?.name ?? uid,
+                        displayName: user?.preferredName ?? uid,
                         avatarURL: user?.portrait,
                         previewText: "",
                         timestamp: 0,
@@ -569,6 +571,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             infoVC.onAvatarTapped = { [weak self, weak infoVC] in
                 guard let self else { return }
                 let userInfoVC = UserInfoViewController(userId: userId, storage: self.environment.storage)
+                self.configureUserInfo(userInfoVC, uid: userId)
                 userInfoVC.onSendMessage = { [weak infoVC] in
                     infoVC?.navigationController?.popViewController(animated: true)
                 }
@@ -584,6 +587,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
 
             conversationVC?.navigationController?.pushViewController(infoVC, animated: true)
+        }
+    }
+
+    /// 资料页公共配置：
+    /// - 打开时强制拉一次最新资料（本地缓存可能是旧的，例如升级前没有存邮箱），
+    ///   结果写库后页面通过数据库观察自动刷新；
+    /// - 「设置备注」走 `ContactSyncService.setFriendAlias`。
+    private func configureUserInfo(_ userInfoViewController: UserInfoViewController, uid: String) {
+        environment.contactSyncService?.fetchUserInfo(uids: [uid], forceRefresh: true)
+        userInfoViewController.setFriendAlias = { [weak self] alias, completion in
+            guard let service = self?.environment.contactSyncService else {
+                completion(.failure(NSError(domain: "FriendAlias", code: -1)))
+                return
+            }
+            service.setFriendAlias(uid: uid, alias: alias, completion: completion)
         }
     }
 
@@ -604,6 +622,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         listViewController.onContactSelected = { [weak self, weak listViewController] row in
             guard let self else { return }
             let userInfoVC = UserInfoViewController(userId: row.uid, storage: self.environment.storage)
+            self.configureUserInfo(userInfoVC, uid: row.uid)
             userInfoVC.onSendMessage = { [weak self, weak listViewController] in
                 guard let self else { return }
                 let conversationViewModel = ConversationViewModel(
@@ -775,7 +794,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let callViewController = CallViewController(
             callManager: callManager,
             webRTCClient: webRTCClient,
-            peerDisplayName: peerUser?.displayName ?? peerUid,
+            peerDisplayName: peerUser?.preferredName ?? peerUid,
             peerPortrait: peerUser?.portrait
         )
         presentedCallViewController = callViewController

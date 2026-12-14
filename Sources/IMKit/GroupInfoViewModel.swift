@@ -110,7 +110,7 @@ public final class GroupInfoViewModel {
                     let user = userMap[member.memberId]
                     return MemberRow(
                         uid: member.memberId,
-                        displayName: user?.displayName ?? user?.name ?? member.memberId,
+                        displayName: user?.preferredName ?? member.memberId,
                         avatarURL: user?.portrait,
                         isOwner: member.memberType == .owner
                     )

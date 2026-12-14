@@ -47,7 +47,9 @@ public final class UserInfoSyncHandler: MessageHandler {
                 portrait: user.hasPortrait ? user.portrait : nil,
                 mobile: user.hasMobile ? user.mobile : nil,
                 gender: Int(user.gender),
-                updateDt: user.updateDt
+                updateDt: user.updateDt,
+                // 未设置时传空串而不是 nil，这样服务端清掉的邮箱本地也会清掉
+                email: user.hasEmail ? user.email : ""
             )
         }
         // Accepted Phase-1 gap: a failed batch upsert is silently dropped (no

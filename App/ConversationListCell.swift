@@ -45,7 +45,7 @@ final class ConversationListCell: UITableViewCell {
         previewLabel.numberOfLines = 1
 
         unreadBadge.font = UIFont.rounded(ofSize: 12, weight: .heavy).monospacedDigits
-        unreadBadge.textColor = Ember.Color.onAmber
+        unreadBadge.textColor = Theme.badgeText
         unreadBadge.backgroundColor = Theme.badge
         unreadBadge.textAlignment = .center
         unreadBadge.layer.cornerRadius = 9

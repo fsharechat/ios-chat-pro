@@ -164,4 +164,55 @@ final class UserStoreTests: XCTestCase {
         let friends = try store.friends()
         XCTAssertEqual(friends.map(\.uid), ["friend1"])
     }
+
+    // MARK: - 好友别名
+
+    func test_preferredName_prefersAliasThenDisplayNameThenName() {
+        var user = StoredUser(uid: "u1", name: "acct", displayName: "昵称", portrait: nil, mobile: nil, gender: 0, updateDt: 0)
+        XCTAssertEqual(user.preferredName, "昵称")
+        user.friendAlias = "备注"
+        XCTAssertEqual(user.preferredName, "备注")
+        user.friendAlias = ""
+        XCTAssertEqual(user.preferredName, "昵称", "空别名视为未设置")
+        user.displayName = nil
+        XCTAssertEqual(user.preferredName, "acct")
+    }
+
+    func test_setFriendAlias_updatesAndClears() throws {
+        let store = try IMStorage.openInMemory().users
+        try store.upsert(StoredUser(uid: "u1", name: nil, displayName: "昵称", portrait: nil, mobile: nil, gender: 0, updateDt: 0, isFriend: true))
+
+        try store.setFriendAlias(uid: "u1", alias: "备注")
+        XCTAssertEqual(try store.user(uid: "u1")?.friendAlias, "备注")
+
+        try store.setFriendAlias(uid: "u1", alias: "")
+        XCTAssertNil(try store.user(uid: "u1")?.friendAlias)
+    }
+
+    func test_upsertProfile_keepsFriendAlias() throws {
+        let store = try IMStorage.openInMemory().users
+        try store.replaceFriendList(entries: [(uid: "u1", alias: "备注")])
+
+        try store.upsertProfile(uid: "u1", name: "acct", displayName: "新昵称", portrait: nil, mobile: nil, gender: 0, updateDt: 1)
+
+        let user = try store.user(uid: "u1")
+        XCTAssertEqual(user?.friendAlias, "备注", "资料刷新不能覆盖别名")
+        XCTAssertEqual(user?.displayName, "新昵称")
+    }
+
+    // MARK: - 邮箱
+
+    func test_upsertProfile_email_storedKeptWhenNilAndUsedAsContact() throws {
+        let store = try IMStorage.openInMemory().users
+        try store.upsertProfile(uid: "u1", name: nil, displayName: "云朵", portrait: nil, mobile: "", gender: 0, updateDt: 1, email: "a@b.com")
+        XCTAssertEqual(try store.user(uid: "u1")?.contact, "a@b.com", "手机号为空时用邮箱")
+
+        try store.upsertProfile(uid: "u1", name: nil, displayName: "云朵", portrait: nil, mobile: "", gender: 0, updateDt: 2)
+        XCTAssertEqual(try store.user(uid: "u1")?.email, "a@b.com", "email 传 nil 时保留原值")
+
+        try store.upsertProfile(uid: "u1", name: nil, displayName: "云朵", portrait: nil, mobile: "138", gender: 0, updateDt: 3, email: "")
+        let user = try store.user(uid: "u1")
+        XCTAssertEqual(user?.contact, "138", "有手机号时优先手机号")
+        XCTAssertEqual(user?.email, "")
+    }
 }

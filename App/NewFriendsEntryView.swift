@@ -41,7 +41,7 @@ final class NewFriendsEntryView: UIView {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
         badgeLabel.font = .rounded(ofSize: 12, weight: .semibold)
-        badgeLabel.textColor = Theme.textOnAccent
+        badgeLabel.textColor = Theme.badgeText
         badgeLabel.backgroundColor = Theme.badge
         badgeLabel.textAlignment = .center
         badgeLabel.layer.cornerRadius = 9

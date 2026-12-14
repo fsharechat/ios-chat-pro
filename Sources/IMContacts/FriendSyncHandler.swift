@@ -7,8 +7,8 @@ import IMStorage
 /// Parses the `PUB_ACK`/`FP` friend-list-pull response and replaces
 /// `IMStorage`'s friend-flagged user set. The wire body is "1 byte error
 /// code, then `Im_GetFriendsResult`" — universal to every `PUB_ACK`
-/// response. Only `Im_Friend.uid` is used, matching Android's own client,
-/// which reads but never uses `state`/`alias`/`updateDt`.
+/// response. Uses `Im_Friend.uid` and `alias`（好友别名，与 Android
+/// `FriendPullHandler` 一致）; `state`/`updateDt` are ignored.
 ///
 /// **Threading contract:** like the rest of this codebase, this has no
 /// internal locking and must be called from a single consistent queue.
@@ -40,7 +40,7 @@ public final class FriendSyncHandler: MessageHandler {
         // `ReceiveMessageHandler`'s persist method and `CredentialsStore`'s
         // save/clear methods.
         do {
-            try storage.users.replaceFriendList(uids: result.entry.map(\.uid))
+            try storage.users.replaceFriendList(entries: result.entry.map { (uid: $0.uid, alias: $0.hasAlias ? $0.alias : nil) })
             print("[DEBUG-FP][\({ let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"; return f.string(from: Date()) }())] replaceFriendList succeeded")
         } catch {
             print("[DEBUG-FP][\({ let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"; return f.string(from: Date()) }())] replaceFriendList THREW: \(error)")

@@ -45,7 +45,7 @@ public final class AddGroupMemberViewModel {
         rows = users
             .filter { !existingUids.contains($0.uid) }
             .map { user in
-                let displayName = user.displayName ?? user.name ?? user.uid
+                let displayName = user.preferredName ?? user.uid
                 let contact = ContactRow(uid: user.uid, displayName: displayName, avatarURL: user.portrait, sectionLetter: PinyinIndexer.sectionLetter(for: displayName))
                 return SelectableRow(contact: contact, isSelected: selectedUids.contains(user.uid))
             }

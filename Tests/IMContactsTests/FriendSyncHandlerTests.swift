@@ -49,6 +49,29 @@ final class FriendSyncHandlerTests: XCTestCase {
         XCTAssertEqual(Set(friends.map(\.uid)), ["u1", "u2"])
     }
 
+    func test_handle_successBody_storesFriendAliasAndClearsRemoved() throws {
+        var result = Im_GetFriendsResult()
+        result.entry = [("u1", "老王"), ("u2", "")].map { uid, alias in
+            var friend = Im_Friend()
+            friend.uid = uid
+            friend.state = 0
+            friend.updateDt = 0
+            friend.alias = alias
+            return friend
+        }
+        var body = Data([0])
+        body += try result.serializedData()
+        try storage.users.upsert(StoredUser(uid: "u3", name: nil, displayName: "旧好友", portrait: nil, mobile: nil, gender: 0, updateDt: 0, isFriend: true, friendAlias: "旧备注"))
+
+        handler.handle(frame: Frame(header: Header(signal: .pubAck, subSignal: .fp, bodyLength: UInt32(body.count), messageId: 1), body: body))
+
+        XCTAssertEqual(try storage.users.user(uid: "u1")?.friendAlias, "老王")
+        XCTAssertNil(try storage.users.user(uid: "u2")?.friendAlias, "空别名存为 nil")
+        let removed = try storage.users.user(uid: "u3")
+        XCTAssertEqual(removed?.isFriend, false)
+        XCTAssertNil(removed?.friendAlias, "不再是好友时别名一并清除")
+    }
+
     func test_handle_nonZeroErrorCode_doesNothingNoCrash() throws {
         let frame = try makeFrame(errorCode: 1, uids: ["u1"])
 

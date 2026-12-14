@@ -18,6 +18,10 @@ final class UserInfoViewController: UIViewController {
     /// actual friend-request send. The add button only shows when non-nil.
     var sendFriendRequest: ((_ reason: String, _ completion: @escaping (Result<Void, Error>) -> Void) -> Void)?
 
+    /// 设置好友备注（别名），由 `SceneDelegate` 接到 `ContactSyncService.setFriendAlias`。
+    /// 为 nil 时不显示「设置备注」入口。
+    var setFriendAlias: ((_ alias: String, _ completion: @escaping (Result<Void, Error>) -> Void) -> Void)?
+
     /// Prefilled verification message ("我是 xxx"), aligned with Android.
     var friendRequestDefaultReason = ""
 
@@ -30,6 +34,12 @@ final class UserInfoViewController: UIViewController {
     private let avatarImageView = AvatarImageView(loader: AvatarLoader.shared)
     private let nameLabel = UILabel()
     private let mobileLabel = UILabel()
+    /// 设置了备注时显示原昵称
+    private let nicknameLabel = UILabel()
+    private let aliasRow = UIControl()
+    private let aliasValueLabel = UILabel()
+    private var aliasRowHeightConstraint: NSLayoutConstraint?
+    private var currentAlias: String?
     private let sendMessageButton = UIButton(type: .system)
     private let videoCallButton = UIButton(type: .system)
     private let addFriendButton = UIButton(type: .system)
@@ -66,6 +76,12 @@ final class UserInfoViewController: UIViewController {
         mobileLabel.textColor = Theme.textSecondary
         mobileLabel.translatesAutoresizingMaskIntoConstraints = false
 
+        nicknameLabel.font = .rounded(ofSize: 14)
+        nicknameLabel.textColor = Theme.textSecondary
+        nicknameLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        setupAliasRow()
+
         sendMessageButton.setTitle("发消息", for: .normal)
         sendMessageButton.setTitleColor(Theme.textOnAccent, for: .normal)
         sendMessageButton.backgroundColor = Theme.accent
@@ -94,7 +110,7 @@ final class UserInfoViewController: UIViewController {
         addFriendButton.translatesAutoresizingMaskIntoConstraints = false
         addFriendButton.addTarget(self, action: #selector(addFriendTapped), for: .touchUpInside)
 
-        let infoStack = UIStackView(arrangedSubviews: [nameLabel, mobileLabel])
+        let infoStack = UIStackView(arrangedSubviews: [nameLabel, nicknameLabel, mobileLabel])
         infoStack.axis = .vertical
         infoStack.spacing = 4
         infoStack.translatesAutoresizingMaskIntoConstraints = false
@@ -114,6 +130,7 @@ final class UserInfoViewController: UIViewController {
 
         scrollView.addSubview(headerStack)
         scrollView.addSubview(separator)
+        scrollView.addSubview(aliasRow)
         scrollView.addSubview(sendMessageButton)
         scrollView.addSubview(videoCallButton)
         scrollView.addSubview(addFriendButton)
@@ -137,7 +154,11 @@ final class UserInfoViewController: UIViewController {
             separator.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             separator.heightAnchor.constraint(equalToConstant: 0.5),
 
-            sendMessageButton.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 24),
+            aliasRow.topAnchor.constraint(equalTo: separator.bottomAnchor),
+            aliasRow.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            aliasRow.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+
+            sendMessageButton.topAnchor.constraint(equalTo: aliasRow.bottomAnchor, constant: 24),
             sendMessageButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
             sendMessageButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
             sendMessageButton.heightAnchor.constraint(equalToConstant: 48),
@@ -155,6 +176,49 @@ final class UserInfoViewController: UIViewController {
             // videoCallButton 恒为最低元素（隐藏也参与布局），用它定出 contentSize 高度
             scrollView.bottomAnchor.constraint(equalTo: videoCallButton.bottomAnchor, constant: 24),
         ])
+        aliasRowHeightConstraint = aliasRow.heightAnchor.constraint(equalToConstant: 0)
+        aliasRowHeightConstraint?.isActive = true
+    }
+
+    /// 「设置备注」行：卡片底，左侧标题，右侧当前备注 + 箭头
+    private func setupAliasRow() {
+        aliasRow.backgroundColor = Theme.surface
+        aliasRow.layer.cornerRadius = 16
+        aliasRow.clipsToBounds = true
+        aliasRow.translatesAutoresizingMaskIntoConstraints = false
+        aliasRow.addTarget(self, action: #selector(aliasRowTapped), for: .touchUpInside)
+
+        let titleLabel = UILabel()
+        titleLabel.text = "设置备注"
+        titleLabel.font = .rounded(ofSize: 16)
+        titleLabel.textColor = Theme.textPrimary
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        aliasValueLabel.font = .rounded(ofSize: 15)
+        aliasValueLabel.textColor = Theme.textSecondary
+        aliasValueLabel.textAlignment = .right
+        aliasValueLabel.lineBreakMode = .byTruncatingTail
+        aliasValueLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let chevron = UIImageView(image: UIImage(systemName: "chevron.right"))
+        chevron.tintColor = Theme.textSecondary
+        chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        chevron.translatesAutoresizingMaskIntoConstraints = false
+
+        [titleLabel, aliasValueLabel, chevron].forEach {
+            $0.isUserInteractionEnabled = false
+            aliasRow.addSubview($0)
+        }
+        titleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([
+            titleLabel.leadingAnchor.constraint(equalTo: aliasRow.leadingAnchor, constant: 16),
+            titleLabel.centerYAnchor.constraint(equalTo: aliasRow.centerYAnchor),
+            chevron.trailingAnchor.constraint(equalTo: aliasRow.trailingAnchor, constant: -16),
+            chevron.centerYAnchor.constraint(equalTo: aliasRow.centerYAnchor),
+            aliasValueLabel.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -8),
+            aliasValueLabel.leadingAnchor.constraint(greaterThanOrEqualTo: titleLabel.trailingAnchor, constant: 12),
+            aliasValueLabel.centerYAnchor.constraint(equalTo: aliasRow.centerYAnchor),
+        ])
     }
 
     private func observeUser() {
@@ -169,17 +233,52 @@ final class UserInfoViewController: UIViewController {
     }
 
     private func apply(user: StoredUser?) {
-        let displayName = user?.displayName ?? user?.name ?? userId
-        let mobile = user?.mobile
+        let displayName = user?.preferredName ?? userId
+        // 手机号为空（邮箱注册）时显示邮箱
+        let contact = user?.contact
         avatarImageView.setAvatar(urlString: user?.portrait, displayName: displayName)
         nameLabel.text = displayName
-        mobileLabel.text = mobile.map { "电话/邮箱: \($0)" }
-        mobileLabel.isHidden = mobile == nil
+
+        // 名字显示备注（没有则昵称），原昵称始终另起一行显示
+        let alias = (user?.friendAlias?.isEmpty ?? true) ? nil : user?.friendAlias
+        currentAlias = alias
+        let nickname = user?.displayName ?? user?.name
+        nicknameLabel.text = nickname.map { "昵称：\($0)" }
+        nicknameLabel.isHidden = nickname?.isEmpty ?? true
+        aliasValueLabel.text = alias
+        mobileLabel.text = contact.map { "电话/邮箱: \($0)" }
+        mobileLabel.isHidden = contact == nil
 
         let isFriend = user?.isFriend ?? false
         sendMessageButton.isHidden = !(isFriend && !isSelf)
         videoCallButton.isHidden = !(isFriend && !isSelf)
         addFriendButton.isHidden = isSelf || isFriend || sendFriendRequest == nil
+
+        // 只有好友才能设置备注（服务端按好友关系存储）
+        let showAliasRow = isFriend && !isSelf && setFriendAlias != nil
+        aliasRow.isHidden = !showAliasRow
+        aliasRowHeightConstraint?.constant = showAliasRow ? 52 : 0
+    }
+
+    @objc private func aliasRowTapped() {
+        let alert = AppDialog(title: "设置备注", message: nil)
+        alert.addTextField { [weak self] textField in
+            textField.text = self?.currentAlias
+            textField.placeholder = "备注名（留空则清除）"
+        }
+        alert.addAction(title: "取消", style: .cancel)
+        alert.addAction(title: "保存", style: .default) { [weak self] text in
+            let alias = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let self, alias != (self.currentAlias ?? "") else { return }
+            self.setFriendAlias?(alias) { result in
+                DispatchQueue.main.async {
+                    if case .failure = result {
+                        self.presentResultAlert(title: "设置失败", message: "请稍后重试")
+                    }
+                }
+            }
+        }
+        present(alert, animated: true)
     }
 
     @objc private func sendMessageTapped() { onSendMessage?() }

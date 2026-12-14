@@ -77,7 +77,7 @@ public final class ConversationListViewModel {
                 conversationType: conversation.conversationType,
                 target: conversation.target,
                 line: conversation.line,
-                displayName: user?.displayName ?? user?.name ?? conversation.target,
+                displayName: user?.preferredName ?? conversation.target,
                 avatarURL: user?.portrait,
                 previewText: conversation.draft.map { "[草稿] \($0)" } ?? recalledPreviewText(for: lastMessage) ?? lastMessage?.searchableContent ?? "",
                 timestamp: conversation.timestamp,
@@ -120,7 +120,7 @@ public final class ConversationListViewModel {
             previewText = recalled
         } else if let lastMessage {
             let sender = try? storage.users.user(uid: lastMessage.from)
-            let senderName = sender?.displayName ?? sender?.name ?? lastMessage.from
+            let senderName = sender?.preferredName ?? lastMessage.from
             previewText = "\(senderName): \(lastMessage.searchableContent ?? "")"
         } else {
             previewText = ""
@@ -177,7 +177,7 @@ public final class ConversationListViewModel {
         let operatorId = msg.textContent ?? ""
         if operatorId == currentUserId { return "您撤回了一条消息" }
         let user = try? storage.users.user(uid: operatorId)
-        let name = user?.displayName ?? user?.name ?? operatorId
+        let name = user?.preferredName ?? operatorId
         return "\(name)撤回了一条消息"
     }
 }

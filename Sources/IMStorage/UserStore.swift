@@ -83,12 +83,40 @@ public final class UserStore {
         }
     }
 
+    /// 好友列表全量替换，同时写入每个好友的别名。不在列表里的用户
+    /// 取消好友标记并清空别名；与 `replaceFriendList(uids:)` 语义相同。
+    public func replaceFriendList(entries: [(uid: String, alias: String?)]) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE user SET isFriend = 0, friendAlias = NULL WHERE isFriend = 1 OR friendAlias IS NOT NULL")
+            for entry in entries {
+                let alias = (entry.alias?.isEmpty ?? true) ? nil : entry.alias
+                if var existing = try StoredUser.fetchOne(db, key: entry.uid) {
+                    existing.isFriend = true
+                    existing.friendAlias = alias
+                    try existing.save(db)
+                } else {
+                    try StoredUser(uid: entry.uid, name: nil, displayName: nil, portrait: nil, mobile: nil, gender: 0, updateDt: 0, isFriend: true, friendAlias: alias).save(db)
+                }
+            }
+        }
+    }
+
+    /// 设置别名成功后写入本地，空字符串表示清除别名。
+    public func setFriendAlias(uid: String, alias: String) throws {
+        try dbQueue.write { db in
+            guard var user = try StoredUser.fetchOne(db, key: uid) else { return }
+            user.friendAlias = alias.isEmpty ? nil : alias
+            try user.save(db)
+        }
+    }
+
     /// Merges profile fields into the row for `uid`, creating it if it
     /// doesn't exist yet. Never touches `isFriend` — a naive whole-row
     /// upsert here would be a real bug (it would clobber friend status on
     /// every profile refresh).
-    public func upsertProfile(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64) throws {
-        try dbQueue.write { db in try Self.saveProfile(uid: uid, name: name, displayName: displayName, portrait: portrait, mobile: mobile, gender: gender, updateDt: updateDt, db: db) }
+    /// `email` 为 nil 时保留原值（只有资料拉取 / 搜索结果带邮箱）。
+    public func upsertProfile(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, email: String? = nil) throws {
+        try dbQueue.write { db in try Self.saveProfile(uid: uid, name: name, displayName: displayName, portrait: portrait, mobile: mobile, gender: gender, updateDt: updateDt, email: email, db: db) }
     }
 
     public struct ProfileUpdate {
@@ -99,8 +127,9 @@ public final class UserStore {
         public let mobile: String?
         public let gender: Int
         public let updateDt: Int64
+        public let email: String?
 
-        public init(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64) {
+        public init(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, email: String? = nil) {
             self.uid = uid
             self.name = name
             self.displayName = displayName
@@ -108,6 +137,7 @@ public final class UserStore {
             self.mobile = mobile
             self.gender = gender
             self.updateDt = updateDt
+            self.email = email
         }
     }
 
@@ -121,12 +151,12 @@ public final class UserStore {
     public func upsertProfiles(_ updates: [ProfileUpdate]) throws {
         try dbQueue.write { db in
             for update in updates {
-                try Self.saveProfile(uid: update.uid, name: update.name, displayName: update.displayName, portrait: update.portrait, mobile: update.mobile, gender: update.gender, updateDt: update.updateDt, db: db)
+                try Self.saveProfile(uid: update.uid, name: update.name, displayName: update.displayName, portrait: update.portrait, mobile: update.mobile, gender: update.gender, updateDt: update.updateDt, email: update.email, db: db)
             }
         }
     }
 
-    private static func saveProfile(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, db: Database) throws {
+    private static func saveProfile(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, email: String? = nil, db: Database) throws {
         var user = try StoredUser.fetchOne(db, key: uid) ?? StoredUser(uid: uid, name: nil, displayName: nil, portrait: nil, mobile: nil, gender: 0, updateDt: 0)
         user.name = name
         user.displayName = displayName
@@ -134,6 +164,7 @@ public final class UserStore {
         user.mobile = mobile
         user.gender = gender
         user.updateDt = updateDt
+        if let email { user.email = email }
         try user.save(db)
     }
 }

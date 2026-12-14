@@ -195,6 +195,18 @@ public final class IMDatabase {
                 t.primaryKey(["conversationType", "target", "line", "beforeUid"])
             }
         }
+        migrator.registerMigration("v12_addUserFriendAlias") { db in
+            // 好友别名（备注），来自 FP 好友列表的 alias，见 `UserStore.replaceFriendList(entries:)`
+            try db.alter(table: "user") { t in
+                t.add(column: "friendAlias", .text)
+            }
+        }
+        migrator.registerMigration("v13_addUserEmail") { db in
+            // 邮箱注册的用户 mobile 为空，联系方式在 email 里
+            try db.alter(table: "user") { t in
+                t.add(column: "email", .text)
+            }
+        }
         return migrator
     }
 }

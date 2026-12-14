@@ -20,6 +20,9 @@ public struct MentionCandidate: Equatable {
 public final class ConversationViewModel {
     @Published public private(set) var rows: [ChatMessageRow] = []
     @Published public private(set) var canLoadMore: Bool = true
+    /// 单聊对方当前的显示名（别名优先），资料或别名变化时更新，供标题栏使用。
+    /// 群聊恒为 nil。
+    @Published public private(set) var peerDisplayName: String?
 
     private let storage: IMStorage
     private let messageSending: MessageSending?
@@ -160,11 +163,16 @@ public final class ConversationViewModel {
     /// rebuild: `usersPublisher()` observes the entire `user` table, and a
     /// friend-list sync writes hundreds of rows at once.
     private func handleUsersUpdate(_ users: [StoredUser]) {
+        if conversationType == .single, let peer = users.first(where: { $0.uid == target }) {
+            let name = peer.preferredName ?? target
+            if name != peerDisplayName { peerDisplayName = name }
+        }
         guard !referencedUids.isEmpty else { return }
         let changed = users.contains { user in
             guard referencedUids.contains(user.uid) else { return false }
             let cached = userCache[user.uid]
             return cached?.displayName != user.displayName
+                || cached?.friendAlias != user.friendAlias
                 || cached?.name != user.name
                 || cached?.portrait != user.portrait
         }
@@ -263,7 +271,7 @@ public final class ConversationViewModel {
             let user = try? storage.users.user(uid: member.memberId)
             return MentionCandidate(
                 uid: member.memberId,
-                displayName: user?.displayName ?? user?.name ?? member.memberId,
+                displayName: user?.preferredName ?? member.memberId,
                 avatarURL: user?.portrait
             )
         }
@@ -728,7 +736,7 @@ public final class ConversationViewModel {
             let key = "showMemberNicknames_\(target)"
             let showNicknames = UserDefaults.standard.object(forKey: key) as? Bool ?? true
             if showNicknames {
-                senderDisplayName = user?.displayName ?? user?.name ?? message.from
+                senderDisplayName = user?.preferredName ?? message.from
             }
         }
         return StoredMessageRow(
@@ -759,7 +767,7 @@ public final class ConversationViewModel {
     private func resolveDisplayName(_ uid: String) -> String {
         guard uid != currentUserId else { return "您" }
         guard let user = userCache[uid] else { return uid }
-        return user.displayName ?? user.name ?? uid
+        return user.preferredName ?? uid
     }
 
     /// Wording transcribed verbatim from the design doc's wire-format

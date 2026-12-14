@@ -375,6 +375,12 @@ final class ConversationViewController: UIViewController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] rows in self?.applySnapshot(rows: rows) }
             .store(in: &cancellables)
+        // 单聊标题跟随对方别名 / 昵称变化（例如刚在资料页设置了备注）
+        viewModel.$peerDisplayName
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] name in self?.title = name }
+            .store(in: &cancellables)
         viewModel.transcripts?.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] uid in self?.reconfigureVoiceRow(messageUid: uid) }

@@ -21,6 +21,8 @@ final class CallViewController: UIViewController {
 
     private let remoteVideoView = RTCMTLVideoView()
     private let localVideoView = RTCMTLVideoView()
+    /// 顶部丝带舞台。全屏画面调层级时要保持它在最底层，否则会盖住视频上半部分。
+    private let ribbonField = RibbonFieldView()
     private let avatarView = AvatarImageView(loader: AvatarLoader.shared)
     private let nameLabel = UILabel()
     private let statusLabel = UILabel()
@@ -95,7 +97,7 @@ final class CallViewController: UIViewController {
 
     /// 丝带舞台放在最底层；视频通话时远端画面会盖住它。
     private func installRibbonStage() {
-        let field = RibbonFieldView()
+        let field = ribbonField
         field.seed = 4.1
         field.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(field, at: 0)
@@ -117,6 +119,9 @@ final class CallViewController: UIViewController {
 
         localVideoView.clipsToBounds = true
         remoteVideoView.clipsToBounds = true
+        // 铺满裁切，大画面不留黑边（与微信一致）
+        localVideoView.videoContentMode = .scaleAspectFill
+        remoteVideoView.videoContentMode = .scaleAspectFill
 
         muteButton.addTarget(self, action: #selector(muteTapped), for: .touchUpInside)
         speakerButton.addTarget(self, action: #selector(speakerTapped), for: .touchUpInside)
@@ -268,6 +273,8 @@ final class CallViewController: UIViewController {
 
         // 全屏画面垫底(信息区/控制条都在其上),小窗浮在最上层。
         view.sendSubviewToBack(fullscreenView)
+        // 丝带必须仍在全屏画面之下：只在没有视频（语音通话）时露出来
+        view.sendSubviewToBack(ribbonField)
         view.bringSubviewToFront(pipView)
 
         fullscreenView.layer.cornerRadius = 0

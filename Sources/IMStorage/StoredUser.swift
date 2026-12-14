@@ -26,8 +26,27 @@ public struct StoredUser: Codable, Equatable, FetchableRecord, PersistableRecord
     public var gender: Int
     public var updateDt: Int64
     public var isFriend: Bool
+    /// 好友别名（备注）。只由好友列表同步（`replaceFriendList(entries:)`）
+    /// 和设置别名（`setFriendAlias`）写入，资料刷新不会覆盖。
+    public var friendAlias: String?
+    /// 邮箱。邮箱注册的用户 `mobile` 为空，联系方式在这里。
+    public var email: String?
 
-    public init(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, isFriend: Bool = false) {
+    /// 界面上显示的名字：好友别名 → 昵称 → 账号，与 Android
+    /// `ChatManager.getUserDisplayName` 一致。都没有时返回 nil，由调用方回退到 uid。
+    /// 资料页显示的联系方式：手机号优先，没有则用邮箱。空字符串视为没有。
+    public var contact: String? {
+        if let mobile, !mobile.isEmpty { return mobile }
+        if let email, !email.isEmpty { return email }
+        return nil
+    }
+
+    public var preferredName: String? {
+        if let alias = friendAlias, !alias.isEmpty { return alias }
+        return displayName ?? name
+    }
+
+    public init(uid: String, name: String?, displayName: String?, portrait: String?, mobile: String?, gender: Int, updateDt: Int64, isFriend: Bool = false, friendAlias: String? = nil, email: String? = nil) {
         self.uid = uid
         self.name = name
         self.displayName = displayName
@@ -36,5 +55,7 @@ public struct StoredUser: Codable, Equatable, FetchableRecord, PersistableRecord
         self.gender = gender
         self.updateDt = updateDt
         self.isFriend = isFriend
+        self.friendAlias = friendAlias
+        self.email = email
     }
 }

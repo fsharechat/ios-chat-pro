@@ -26,6 +26,7 @@ public final class ContactSyncService {
     private let userSearchTracker: UserSearchTracker
     private let friendRequestActionTracker: FriendRequestActionTracker
     private let profileUpdateTracker: ProfileUpdateTracker
+    private let friendAliasTracker: ProfileUpdateTracker
 
     public init(imClient: IMClient, storage: IMStorage, scheduler: Scheduler = DispatchQueueScheduler()) {
         self.imClient = imClient
@@ -33,12 +34,14 @@ public final class ContactSyncService {
         userSearchTracker = UserSearchTracker(scheduler: scheduler)
         friendRequestActionTracker = FriendRequestActionTracker(scheduler: scheduler)
         profileUpdateTracker = ProfileUpdateTracker(scheduler: scheduler)
+        friendAliasTracker = ProfileUpdateTracker(scheduler: scheduler)
 
         imClient.register(FriendSyncHandler(storage: storage))
         imClient.register(UserInfoSyncHandler(storage: storage))
         imClient.register(UserSearchHandler(storage: storage, tracker: userSearchTracker))
         imClient.register(FriendRequestActionHandler(tracker: friendRequestActionTracker))
         imClient.register(ProfileUpdateHandler(tracker: profileUpdateTracker))
+        imClient.register(FriendAliasHandler(tracker: friendAliasTracker))
 
         let friendRequestSyncHandler = FriendRequestSyncHandler(storage: storage, myUid: imClient.userId)
         friendRequestSyncHandler.onRemoteUpdateNotified = { [weak self] in self?.syncFriendRequests() }
@@ -187,6 +190,26 @@ public final class ContactSyncService {
         request.version = Int64(Date().timeIntervalSince1970 * 1000)
         guard let body = try? request.serializedData() else { return }
         imClient.sendFrame(signal: .publish, subSignal: .frus, body: body)
+    }
+
+    /// 设置好友别名（备注），空字符串表示清除。服务端复用 `AddFriendRequest`：
+    /// `target_uid` 为好友，`reason` 为别名；成功后会给本人所有设备发 `.fn`，
+    /// 其他端据此重新拉好友列表。本端成功后直接写本地，不等 `.fn`。
+    public func setFriendAlias(uid: String, alias: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        var request = Im_AddFriendRequest()
+        request.targetUid = uid
+        request.reason = alias
+        guard let body = try? request.serializedData() else {
+            completion(.failure(ContactSyncServiceError.requestEncodingFailed))
+            return
+        }
+        let wireMessageId = imClient.sendFrame(signal: .publish, subSignal: .fals, body: body)
+        friendAliasTracker.track(wireMessageId: wireMessageId) { [weak self] result in
+            if case .success = result {
+                try? self?.storage.users.setFriendAlias(uid: uid, alias: alias)
+            }
+            completion(result.mapError { $0 as Error })
+        }
     }
 
     /// Changes the logged-in user's own nickname (`InfoEntry.type=0`,

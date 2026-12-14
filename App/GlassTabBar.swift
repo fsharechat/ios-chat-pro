@@ -311,7 +311,7 @@ private final class GlassTabBarItemView: UIView {
         addSubview(titleLabel)
 
         badgeLabel.font = UIFont.rounded(ofSize: 11, weight: .heavy).monospacedDigits
-        badgeLabel.textColor = Ember.Color.onAmber
+        badgeLabel.textColor = Theme.badgeText
         badgeLabel.textAlignment = .center
         badgeLabel.backgroundColor = Theme.badge
         badgeLabel.clipsToBounds = true

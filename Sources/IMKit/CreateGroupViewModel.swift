@@ -40,7 +40,7 @@ public final class CreateGroupViewModel {
     private func handleFriendsUpdate(_ users: [StoredUser]) {
         let selectedUids = Set(rows.filter(\.isSelected).map(\.contact.uid))
         rows = users.map { user in
-            let displayName = user.displayName ?? user.name ?? user.uid
+            let displayName = user.preferredName ?? user.uid
             let contact = ContactRow(uid: user.uid, displayName: displayName, avatarURL: user.portrait, sectionLetter: PinyinIndexer.sectionLetter(for: displayName))
             return SelectableRow(contact: contact, isSelected: selectedUids.contains(user.uid))
         }

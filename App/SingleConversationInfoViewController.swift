@@ -97,7 +97,7 @@ final class SingleConversationInfoViewController: UIViewController {
 
     private func populateHeader() {
         let user = viewModel.userInfo()
-        let displayName = user?.displayName ?? user?.name ?? viewModel.userId
+        let displayName = user?.preferredName ?? viewModel.userId
         avatarImageView.setAvatar(urlString: user?.portrait, displayName: displayName)
         nameLabel.text = displayName
     }
