@@ -92,6 +92,34 @@ final class ConversationViewController: UIViewController {
         }
     }
 
+    /// 首屏消息同步渲染:VM init 时消息行已同步建好,在 viewIsAppearing
+    /// (视图已进层级、安全区与布局已就绪,转场动画第一帧之前)直接铺好表格并
+    /// 滚到底,消息随页面一起推入。若等 `$rows` 经 receive(on: main) 异步下发,
+    /// 首帧会是空白表格,消息晚一拍才出现。
+    private var initialRowsRendered = false
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        guard !initialRowsRendered else { return }
+        initialRowsRendered = true
+        renderInitialRows()
+    }
+
+    private func renderInitialRows() {
+        let rows = viewModel.rows
+        previousRawRows = rows
+        var snapshot = NSDiffableDataSourceSnapshot<Int, ChatMessageRow>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(injectTimeHeaders(rows), toSection: 0)
+        dataSource.apply(snapshot, animatingDifferences: false)
+        if !rows.isEmpty {
+            view.layoutIfNeeded()
+            tableReady = true
+            scrollToBottom(animated: false)
+        }
+        tableView.alpha = 1
+    }
+
     /// clearUnread 是同步写事务(DatabaseQueue 串行,可能被后台入库阻塞),
     /// 挪到转场动画完成后执行,不挡首帧;markActive 已保证期间到达的新消息
     /// 不计未读,晚清几百毫秒无感知差异。
@@ -371,9 +399,14 @@ final class ConversationViewController: UIViewController {
     }
 
     private func bindViewModel() {
+        // 当前值由 viewIsAppearing 同步渲染(renderInitialRows),这里只接后续变化。
         viewModel.$rows
+            .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] rows in self?.applySnapshot(rows: rows) }
+            .sink { [weak self] rows in
+                guard let self, self.initialRowsRendered else { return }
+                self.applySnapshot(rows: rows)
+            }
             .store(in: &cancellables)
         // 单聊标题跟随对方别名 / 昵称变化（例如刚在资料页设置了备注）
         viewModel.$peerDisplayName

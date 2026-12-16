@@ -129,21 +129,31 @@ final class ImageMessageCell: UITableViewCell {
         senderNameLabel.isHidden = !showsSender
         senderNameLabel.text = showsSender ? data.senderDisplayName : nil
 
-        let thumbnailImage = data.thumbnail.flatMap { UIImage(data: $0) }
-        bubbleImageView.image = thumbnailImage
+        let thumbnailImage = data.thumbnail.flatMap { DecodedImageCache.thumbnail(from: $0) }
         currentRemoteURL = data.remoteURL
 
         let displaySize = thumbnailImage.map { ImageBubbleSizing.displaySize(forNaturalSize: $0.size) }
             ?? ImageBubbleSizing.fallbackSize
         bubbleWidthConstraint.constant = displaySize.width
         bubbleHeightConstraint.constant = displaySize.height
-        if let remoteURL = data.remoteURL {
-            Task { [weak self] in
-                guard let original = await ImageLoader.shared.loadImageData(from: remoteURL),
-                      let image = UIImage(data: original) else { return }
-                guard let self, self.currentRemoteURL == remoteURL else { return }
-                UIView.transition(with: self.bubbleImageView, duration: 0.2, options: .transitionCrossDissolve) {
-                    self.bubbleImageView.image = image
+        // 原图只按气泡显示尺寸降采样解码（后台线程），解好的位图按 URL 缓存：
+        // 再次打开会话时直接用，不再先闪缩略图、也不在主线程解大图。
+        let maxPixelSize = max(displaySize.width, displaySize.height) * UIScreen.main.scale
+        let decodedKey = data.remoteURL.map { "image|\($0)|\(Int(maxPixelSize))" }
+        if let decodedKey, let decoded = DecodedImageCache.image(forKey: decodedKey) {
+            bubbleImageView.image = decoded
+        } else {
+            bubbleImageView.image = thumbnailImage
+            if let remoteURL = data.remoteURL, let decodedKey {
+                Task { [weak self] in
+                    guard let original = await ImageLoader.shared.loadImageData(from: remoteURL) else { return }
+                    let image = await Task.detached(priority: .userInitiated) {
+                        DecodedImageCache.image(from: original, key: decodedKey, maxPixelSize: maxPixelSize)
+                    }.value
+                    guard let image, let self, self.currentRemoteURL == remoteURL else { return }
+                    UIView.transition(with: self.bubbleImageView, duration: 0.2, options: .transitionCrossDissolve) {
+                        self.bubbleImageView.image = image
+                    }
                 }
             }
         }

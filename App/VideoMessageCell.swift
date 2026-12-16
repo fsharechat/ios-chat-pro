@@ -161,7 +161,7 @@ final class VideoMessageCell: UITableViewCell {
     }
 
     func configure(with data: VideoBubbleData) {
-        let thumbnailImage = data.thumbnail.flatMap { UIImage(data: $0) }
+        let thumbnailImage = data.thumbnail.flatMap { DecodedImageCache.thumbnail(from: $0) }
         thumbnailView.image = thumbnailImage
 
         let displaySize = thumbnailImage.map { ImageBubbleSizing.displaySize(forNaturalSize: $0.size) }

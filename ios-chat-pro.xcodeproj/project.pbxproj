@@ -33,6 +33,7 @@
 		35F77670E18AE90FAFD91C3E /* EmberTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5B57BA175D860CD35445EE7 /* EmberTokens.swift */; };
 		364E10AD59CD0F1727BB41EA /* SystemTipMessageCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE3F018CE1845A6A279978F /* SystemTipMessageCell.swift */; };
 		3C61AE5D1A72B08EF5F3EC6D /* IMStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 07ADF191AD7039FA6B899E7E /* IMStorage */; };
+		3E36E955A43EB55F3946B324 /* DecodedImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09B8ED4C8523756ED2CB353 /* DecodedImageCache.swift */; };
 		40533D31B36757999CD71E73 /* ConversationListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FE0167E8E8C013706DF83B /* ConversationListViewController.swift */; };
 		42817FDACD1A84A336066261 /* LocationPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFD92E47E6C5AE1CD51B7EE /* LocationPickerViewController.swift */; };
 		471B25795C53FC319DED0CCD /* MentionPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE65FB3E4BBBDBC011338C7 /* MentionPickerViewController.swift */; };
@@ -189,6 +190,7 @@
 		E696B814AB99A34483A11EA8 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		E6EDC3D98B09747EAECE1237 /* AppNavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationController.swift; sourceTree = "<group>"; };
 		EB3814EE6D598EF1B0A74571 /* LocationPreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPreviewViewController.swift; sourceTree = "<group>"; };
+		F09B8ED4C8523756ED2CB353 /* DecodedImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecodedImageCache.swift; sourceTree = "<group>"; };
 		F6830A157A3918B56EE765AF /* TextKitLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextKitLabel.swift; sourceTree = "<group>"; };
 		F80C53C3D4D0F23E0F18D84E /* MarkdownCodeBlockRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownCodeBlockRenderer.swift; sourceTree = "<group>"; };
 		F83C1F61EA97D38D86CE7324 /* MarkdownRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownRenderer.swift; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 				E3FE0167E8E8C013706DF83B /* ConversationListViewController.swift */,
 				82A66CD515543FC918230A83 /* ConversationViewController.swift */,
 				0E4C429A89F749F13C87CB2D /* CreateGroupViewController.swift */,
+				F09B8ED4C8523756ED2CB353 /* DecodedImageCache.swift */,
 				2263D7E6D8C639F12F2E4F68 /* EmberComponents.swift */,
 				A5B57BA175D860CD35445EE7 /* EmberTokens.swift */,
 				767A2D49F043AA9A82A8FFFB /* EmojiPanelView.swift */,
@@ -472,6 +475,7 @@
 				40533D31B36757999CD71E73 /* ConversationListViewController.swift in Sources */,
 				58655D10A6FADB326DBF61E1 /* ConversationViewController.swift in Sources */,
 				1D98913CD1F3FB5C84C16D69 /* CreateGroupViewController.swift in Sources */,
+				3E36E955A43EB55F3946B324 /* DecodedImageCache.swift in Sources */,
 				CA836E320E6DC1ABB08C31FC /* EmberComponents.swift in Sources */,
 				35F77670E18AE90FAFD91C3E /* EmberTokens.swift in Sources */,
 				E48899C747B0A0BD8C98A028 /* EmojiPanelView.swift in Sources */,

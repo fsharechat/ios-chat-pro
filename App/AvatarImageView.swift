@@ -69,9 +69,12 @@ final class AvatarImageView: UIImageView {
         // so the same-URL guard above can't help; going through the async
         // path below would render ≥1 frame of initials before the Task
         // resumes — the whole-screen avatar flash after pull-to-load.
+        // 用降采样后的已解码位图（DecodedImageCache），避免首帧在主线程按原图解码。
         if let urlString,
-           let data = loader.cachedAvatarData(from: urlString),
-           let uiImage = UIImage(data: data) {
+           let uiImage = DecodedImageCache.image(forKey: Self.decodedKey(urlString))
+               ?? loader.cachedAvatarData(from: urlString).flatMap({
+                   DecodedImageCache.image(from: $0, key: Self.decodedKey(urlString), maxPixelSize: DecodedImageCache.avatarMaxPixelSize)
+               }) {
             image = uiImage
             initialsLabel.isHidden = true
             return
@@ -82,10 +85,17 @@ final class AvatarImageView: UIImageView {
 
         guard let urlString else { return }
         Task {
-            let data = await loader.loadAvatarData(from: urlString)
-            guard self.currentToken == token, let data, let uiImage = UIImage(data: data) else { return }
+            guard let data = await loader.loadAvatarData(from: urlString) else { return }
+            // 解码放到后台，回主线程只赋值。
+            let key = Self.decodedKey(urlString)
+            let uiImage = await Task.detached(priority: .userInitiated) {
+                DecodedImageCache.image(from: data, key: key, maxPixelSize: DecodedImageCache.avatarMaxPixelSize)
+            }.value
+            guard self.currentToken == token, let uiImage else { return }
             self.image = uiImage
             self.initialsLabel.isHidden = true
         }
     }
+
+    private static func decodedKey(_ urlString: String) -> String { "avatar|\(urlString)" }
 }

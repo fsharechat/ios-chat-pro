@@ -1,5 +1,16 @@
 [
   {
+    "versionName": "2.0.27",
+    "versionCode": 20027,
+    "date": "2026-12-16",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "打开会话更快：点击后立即进入聊天页，消息与页面同时出现；头像和图片按显示尺寸解码并缓存，进入时不再卡顿。"
+      }
+    ]
+  },
+  {
     "versionName": "2.0.26",
     "versionCode": 20026,
     "date": "2026-12-16",

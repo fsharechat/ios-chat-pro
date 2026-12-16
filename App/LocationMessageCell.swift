@@ -118,7 +118,7 @@ final class LocationMessageCell: UITableViewCell {
         titleLabel.text = data.title
         titleLabel.textColor = data.isOutgoing ? Theme.textOnOutgoingBubble : Theme.textPrimary
 
-        if let thumbData = data.thumbnail, let img = UIImage(data: thumbData) {
+        if let thumbData = data.thumbnail, let img = DecodedImageCache.thumbnail(from: thumbData) {
             mapImageView.image = img
         } else {
             mapImageView.image = UIImage(systemName: "mappin.and.ellipse")
