@@ -215,6 +215,30 @@ final class ConversationListViewModelTests: XCTestCase {
         XCTAssertEqual(row.previewText, "Alice: hello")
     }
 
+    func test_mutedGroup_withMultipleUnread_prefixesCountAndShowsDigestForNonText() throws {
+        try storage.groups.upsertGroup(StoredGroup(groupId: "g1", name: "Group One", portrait: nil, owner: "u1", groupType: .normal, memberCount: 2, updateDt: 0, memberUpdateDt: 0))
+        try storage.users.upsertProfile(uid: "sender1", name: nil, displayName: "Alice", portrait: nil, mobile: nil, gender: 0, updateDt: 0)
+        try storage.messages.insert(StoredMessage(localMessageId: 1, messageUid: 1, conversationType: .group, target: "g1", from: "sender1", content: .file(name: "report.pdf", size: 10, remoteURL: nil, localPath: nil), timestamp: 1_000, status: .unread, direction: .receive))
+        for uid in 1...3 {
+            try storage.conversations.recordIncomingMessage(conversationType: .group, target: "g1", messageUid: Int64(uid), timestamp: 1_000, incrementUnread: true)
+        }
+        try storage.conversations.setMuted(true, conversationType: .group, target: "g1", line: 0)
+
+        let row = try waitForRow(target: "g1", where: { $0.isMuted })
+
+        XCTAssertEqual(row.previewText, "[3条] Alice: [文件]")
+    }
+
+    func test_groupConversation_ownMessage_hasNoSenderPrefix() throws {
+        try storage.groups.upsertGroup(StoredGroup(groupId: "g1", name: "Group One", portrait: nil, owner: "u1", groupType: .normal, memberCount: 2, updateDt: 0, memberUpdateDt: 0))
+        try storage.messages.insert(StoredMessage(localMessageId: 1, messageUid: 1, conversationType: .group, target: "g1", from: "me", content: .location(lat: 0, lng: 0, title: "某地", thumbnail: nil), timestamp: 1_000, status: .sent, direction: .send))
+        try storage.conversations.recordIncomingMessage(conversationType: .group, target: "g1", messageUid: 1, timestamp: 1_000, incrementUnread: false)
+
+        let row = try waitForRow(target: "g1")
+
+        XCTAssertEqual(row.previewText, "[位置]")
+    }
+
     func test_groupConversation_withUnreadMention_setsHasUnreadMentionTrue() throws {
         try storage.groups.upsertGroup(StoredGroup(groupId: "g1", name: "Group One", portrait: nil, owner: "u1", groupType: .normal, memberCount: 2, updateDt: 0, memberUpdateDt: 0))
         try storage.conversations.recordIncomingMessage(conversationType: .group, target: "g1", messageUid: 1, timestamp: 1_000, incrementUnread: true, incrementMention: true)
@@ -328,11 +352,11 @@ final class ConversationListViewModelTests: XCTestCase {
         wait(for: [expectation], timeout: 2)
     }
 
-    private func waitForRow(target: String) throws -> ConversationRow {
+    private func waitForRow(target: String, where matches: @escaping (ConversationRow) -> Bool = { _ in true }) throws -> ConversationRow {
         let expectation = expectation(description: "row for \(target) appears")
         expectation.assertForOverFulfill = false
         viewModel.$rows.dropFirst().sink { rows in
-            if rows.contains(where: { $0.target == target }) { expectation.fulfill() }
+            if rows.contains(where: { $0.target == target && matches($0) }) { expectation.fulfill() }
         }.store(in: &cancellables)
         wait(for: [expectation], timeout: 2)
         return try XCTUnwrap(viewModel.rows.first { $0.target == target })

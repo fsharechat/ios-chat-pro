@@ -10,6 +10,8 @@ final class ConversationListCell: UITableViewCell {
     private let timestampLabel = UILabel()
     private let previewLabel = UILabel()
     private let unreadBadge = BadgeLabel()
+    /// 免打扰会话有未读时，头像右上角的红点（同微信），代替数字角标。
+    private let unreadDot = UIView()
     /// 免打扰图标固定 14pt：比预览文字行高小，显示 / 隐藏时不改变行高。
     private let muteIcon = UIImageView(image: UIImage(systemName: "bell.slash.fill",
         withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)))
@@ -87,6 +89,12 @@ final class ConversationListCell: UITableViewCell {
         rowStack.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(rowStack)
 
+        unreadDot.backgroundColor = Theme.badge
+        unreadDot.layer.cornerRadius = 5
+        unreadDot.isHidden = true
+        unreadDot.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(unreadDot)
+
         NSLayoutConstraint.activate([
             avatarImageView.widthAnchor.constraint(equalToConstant: Ember.Size.rowArt),
             avatarImageView.heightAnchor.constraint(equalToConstant: Ember.Size.rowArt),
@@ -94,6 +102,10 @@ final class ConversationListCell: UITableViewCell {
             sendFailureIcon.heightAnchor.constraint(equalToConstant: 16),
             unreadBadge.widthAnchor.constraint(greaterThanOrEqualToConstant: 18),
             unreadBadge.heightAnchor.constraint(equalToConstant: 18),
+            unreadDot.widthAnchor.constraint(equalToConstant: 10),
+            unreadDot.heightAnchor.constraint(equalToConstant: 10),
+            unreadDot.centerXAnchor.constraint(equalTo: avatarImageView.trailingAnchor, constant: -2),
+            unreadDot.centerYAnchor.constraint(equalTo: avatarImageView.topAnchor, constant: 2),
             muteIcon.widthAnchor.constraint(equalToConstant: 14),
             muteIcon.heightAnchor.constraint(equalToConstant: 14),
             // 第二行固定高度：免打扰图标、未读角标、失败图标出现与否都不改变行高，
@@ -130,7 +142,8 @@ final class ConversationListCell: UITableViewCell {
         // 置顶会话整行用抬高一层的底色区分。
         backgroundColor = row.isTop ? Theme.backgroundTertiary : Theme.backgroundPrimary
         muteIcon.isHidden = !row.isMuted
-        if row.unreadCount > 0 {
+        unreadDot.isHidden = !(row.isMuted && row.unreadCount > 0)
+        if row.unreadCount > 0 && !row.isMuted {
             unreadBadge.text = row.unreadCount > 99 ? "99+" : "\(row.unreadCount)"
             unreadBadge.isHidden = false
         } else {

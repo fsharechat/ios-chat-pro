@@ -79,7 +79,9 @@ public final class ConversationListViewModel {
                 line: conversation.line,
                 displayName: user?.preferredName ?? conversation.target,
                 avatarURL: user?.portrait,
-                previewText: conversation.draft.map { "[草稿] \($0)" } ?? recalledPreviewText(for: lastMessage) ?? lastMessage?.searchableContent ?? "",
+                previewText: conversation.draft.map { "[草稿] \($0)" }
+                    ?? recalledPreviewText(for: lastMessage)
+                    ?? lastMessage.map { mutedPrefix(conversation) + digest(for: $0) } ?? "",
                 timestamp: conversation.timestamp,
                 unreadCount: conversation.unreadCount,
                 hasUnreadMention: conversation.unreadMentionCount > 0,
@@ -119,9 +121,13 @@ public final class ConversationListViewModel {
         } else if let recalled = recalledPreviewText(for: lastMessage) {
             previewText = recalled
         } else if let lastMessage {
-            let sender = try? storage.users.user(uid: lastMessage.from)
-            let senderName = sender?.preferredName ?? lastMessage.from
-            previewText = "\(senderName): \(lastMessage.searchableContent ?? "")"
+            // 群聊他人消息显示"发送者: 摘要"；自己发的、群提示不加发送者（同微信）
+            var text = digest(for: lastMessage)
+            if lastMessage.direction == .receive, !Self.isGroupNotification(lastMessage.contentType) {
+                let sender = try? storage.users.user(uid: lastMessage.from)
+                text = "\(sender?.preferredName ?? lastMessage.from): \(text)"
+            }
+            previewText = mutedPrefix(conversation) + text
         } else {
             previewText = ""
         }
@@ -166,6 +172,57 @@ public final class ConversationListViewModel {
     public func deleteConversation(_ row: ConversationRow) throws {
         try storage.messages.clearMessages(conversationType: row.conversationType, target: row.target, line: row.line)
         try storage.conversations.deleteConversation(conversationType: row.conversationType, target: row.target, line: row.line)
+    }
+
+    /// 免打扰且未读多于 1 条时，预览前加"[N条] "（未读数改由头像红点提示）。
+    private func mutedPrefix(_ conversation: StoredConversation) -> String {
+        conversation.isMuted && conversation.unreadCount > 1 ? "[\(conversation.unreadCount)条] " : ""
+    }
+
+    private static func isGroupNotification(_ type: MessageContentType) -> Bool {
+        switch type {
+        case .createGroup, .addGroupMember, .kickoffGroupMember, .quitGroup, .dismissGroup, .changeGroupName, .changeGroupPortrait:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 会话列表里的最后一条消息摘要：文本显示原文，其余只显示类型（同微信）。
+    private func digest(for message: StoredMessage) -> String {
+        switch message.contentType {
+        case .text: return message.searchableContent ?? ""
+        case .voice: return "[语音]"
+        case .image: return "[图片]"
+        case .location: return "[位置]"
+        case .file: return "[文件]"
+        case .video: return "[视频]"
+        case .callStart: return "[网络电话]"
+        case .recalled: return recalledPreviewText(for: message) ?? ""
+        case .createGroup, .addGroupMember, .kickoffGroupMember, .quitGroup, .dismissGroup, .changeGroupName, .changeGroupPortrait:
+            return groupNotificationText(message)
+        }
+    }
+
+    private func displayName(_ uid: String) -> String {
+        if uid == currentUserId { return "您" }
+        return (try? storage.users.user(uid: uid))?.preferredName ?? uid
+    }
+
+    /// 与聊天页系统提示同样的措辞（ConversationViewModel.renderSystemTipText）。
+    private func groupNotificationText(_ message: StoredMessage) -> String {
+        let operatorName = displayName(message.groupNotificationOperator ?? message.from)
+        let names = message.groupNotificationMembers.map(displayName).joined(separator: "、")
+        switch message.contentType {
+        case .createGroup: return "\(operatorName)创建了群组"
+        case .addGroupMember: return "\(operatorName)邀请\(names)加入了群组"
+        case .kickoffGroupMember: return "\(operatorName)将\(names)移出了群组"
+        case .quitGroup: return "\(operatorName)退出了群组"
+        case .dismissGroup: return "\(operatorName)解散了群组"
+        case .changeGroupName: return "\(operatorName)修改群名为「\(message.groupNotificationValue ?? "")」"
+        case .changeGroupPortrait: return "\(operatorName)修改了群头像"
+        default: return message.searchableContent ?? ""
+        }
     }
 
     /// Returns a recall notice string if `lastMessage` is a recalled message,
