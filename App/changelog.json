@@ -1,5 +1,16 @@
 [
   {
+    "versionName": "2.0.28",
+    "versionCode": 20028,
+    "date": "2026-12-17",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "会话列表字体颜色优化：消息预览中灰，时间与免打扰图标浅灰，层次更清晰。"
+      }
+    ]
+  },
+  {
     "versionName": "2.0.27",
     "versionCode": 20027,
     "date": "2026-12-16",

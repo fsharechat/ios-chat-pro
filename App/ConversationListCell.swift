@@ -38,12 +38,12 @@ final class ConversationListCell: UITableViewCell {
         nameLabel.textColor = Theme.textPrimary
 
         timestampLabel.font = Ember.Typography.meta.font.monospacedDigits
-        timestampLabel.textColor = Theme.textSecondary
+        timestampLabel.textColor = Theme.conversationMeta
         timestampLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         previewLabel.font = Ember.Typography.meta.font.withSize(13.5)
-        // 最后一条消息与会话名称同色。
-        previewLabel.textColor = Theme.textPrimary
+        // 预览比会话名称弱一级，时间与免打扰图标再弱一级。
+        previewLabel.textColor = Theme.conversationPreview
         previewLabel.numberOfLines = 1
 
         unreadBadge.font = UIFont.rounded(ofSize: 12, weight: .heavy).monospacedDigits
@@ -54,7 +54,7 @@ final class ConversationListCell: UITableViewCell {
         unreadBadge.clipsToBounds = true
         unreadBadge.setContentHuggingPriority(.required, for: .horizontal)
 
-        muteIcon.tintColor = Theme.textSecondary
+        muteIcon.tintColor = Theme.conversationMeta
         muteIcon.contentMode = .scaleAspectFit
         muteIcon.setContentHuggingPriority(.required, for: .horizontal)
 
@@ -131,7 +131,7 @@ final class ConversationListCell: UITableViewCell {
                              .font: UIFont.rounded(ofSize: 13.5, weight: .bold)])
             preview.append(NSAttributedString(
                 string: row.previewText,
-                attributes: [.foregroundColor: Theme.textPrimary]))
+                attributes: [.foregroundColor: Theme.conversationPreview]))
             previewLabel.attributedText = preview
         } else {
             previewLabel.attributedText = nil

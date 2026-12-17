@@ -44,6 +44,14 @@ public enum Theme {
     }
     /// 未读角标上的数字。
     public static let badgeText = UIColor.white
+
+    /// 会话列表文字层次（与 Android conv_list_* 一致）：预览中灰，时间与免打扰图标浅灰。
+    public static let conversationPreview = UIColor { traits in
+        UIColor(emberHex: traits.userInterfaceStyle == .dark ? 0x8A8A8A : 0x999999)
+    }
+    public static let conversationMeta = UIColor { traits in
+        UIColor(emberHex: traits.userInterfaceStyle == .dark ? 0x666666 : 0xB2B2B2)
+    }
     /// 实色链接元素（定位点、图标底色）。
     public static let link = Ember.Color.orange
 
