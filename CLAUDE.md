@@ -97,7 +97,7 @@ mkdir -p /tmp/ipa/Payload && cp -R <DerivedData>/Build/Products/Debug-iphoneos/A
 | `Device is not connected`，`pymobiledevice3 usbmux list` 为 `[]`，但 `system_profiler SPUSBDataType` 能看到 iPhone | 系统 usbmuxd 状态卡死 | `osascript -e 'do shell script "kill <usbmuxd 的 pid>" with administrator privileges'` 弹框杀掉，launchd 自动拉起（`launchctl kickstart` 被 SIP 拒） |
 | 无线 `--mobdev2` 能发现、能过配对，但开任何服务都报 `Connection was terminated abruptly`；无线时 `usbmux list` 为 `[]` | iOS 17+ 无线下旧 lockdown 服务被禁用，只能走 RemoteXPC 隧道（Bonjour 广播里带 `supportsRP`） | 用 `--native`，借 macOS 已建好的 CoreDevice 隧道（前提 `devicectl list devices` 能看到手机） |
 
-每周日 launchd 跑的 `Scripts/weekly-reinstall.sh` 已改用这套流程（优先 `--native`，失败再走 usbmuxd）。
+每周日 launchd 跑的 `Scripts/weekly-reinstall.sh` 已改用这套流程（优先 `--native`，失败再走 usbmuxd），编译的是 **Release** 版（`-configuration Release`，产物在 `Release-iphoneos`）。Release 下更新日志校验失败会让周编译直接失败。
 
 #### 旧做法：devicectl（测试机 iOS 26 及以前可用）
 

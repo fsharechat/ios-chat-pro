@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 每周日由 launchd（~/Library/LaunchAgents/cn.comsince.fschat.weekly-reinstall.plist）触发：
-# 刷新免费账号的 7 天描述文件并无线重装到测试机，让到期日固定落在周日。
+# 刷新免费账号的 7 天描述文件并无线重装 Release 版到测试机，让到期日固定落在周日。
 # 前提：Mac 开机、手机与 Mac 同一 Wi-Fi、`xcrun devicectl list devices` 能看到手机（无线走 CoreDevice 隧道）。
 # 手机升到 iOS 27 后 Xcode 15.2 的 DDI 挂不上，devicectl 装不了，改用 pymobiledevice3 走 installation_proxy
 # 装 ipa（不需要 DDI）。工具装在 .tools/pymobiledevice3，缺失时本脚本自动安装。
@@ -30,14 +30,14 @@ for f in "$PROFILE_DIR"/*.mobileprovision; do
   fi
 done
 
-# 2. 编译（会自动重新申请描述文件）
-log "编译中…"
-xcodebuild -project "$PROJECT_DIR/ios-chat-pro.xcodeproj" -scheme App \
+# 2. 编译 Release（会自动重新申请描述文件；Release 下更新日志校验不通过会直接编译失败）
+log "编译 Release 中…"
+xcodebuild -project "$PROJECT_DIR/ios-chat-pro.xcodeproj" -scheme App -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED_DATA" \
   -allowProvisioningUpdates build > "$DERIVED_DATA.build.log" 2>&1 \
   || fail "编译失败，详见 $DERIVED_DATA.build.log"
 
-APP="$DERIVED_DATA/Build/Products/Debug-iphoneos/App.app"
+APP="$DERIVED_DATA/Build/Products/Release-iphoneos/App.app"
 expiry=$(security cms -D -i "$APP/embedded.mobileprovision" | plutil -extract ExpirationDate raw -o - -)
 log "新描述文件到期：$expiry"
 
