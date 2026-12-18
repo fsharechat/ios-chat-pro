@@ -475,22 +475,50 @@ final class ConversationViewController: UIViewController {
             applyPreservingReadingPosition(snapshot, anchor: oldRows.first)
             return
         }
+        // 更新前是否贴着底部：发出的消息收到服务端确认时，这一行的 uid / 状态变了，
+        // diffable 会删掉旧行再插入新行，新行先按估算高度排版，不跟底就会跳一下。
+        let wasAtBottom = isPinnedToBottom()
         // 微信风格：新消息（发出或收到）直接落到底部，状态翻转原地刷新，
         // 一律不带插入/切换动画。
-        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
-            guard let self else { return }
+        // 更新、排版、贴底在同一帧内同步完成：放进 apply 的完成回调会晚一帧，
+        // 中间那一帧显示的是窗口滑动（顶部挤掉旧消息）后错位的内容，表现为
+        // 发送后列表先上跳到中间再闪回底部。
+        UIView.performWithoutAnimation {
+            dataSource.apply(snapshot, animatingDifferences: false)
             if isAppend {
-                if !self.tableReady {
-                    // Force layout so self-sizing cells compute correct contentSize
-                    // before the first scroll, then reveal the table in one shot.
-                    self.view.layoutIfNeeded()
-                    self.tableReady = true
-                }
-                self.scrollToBottom(animated: false)
-                self.tableView.alpha = 1
-            } else if isStreamingUpdate {
-                self.scrollToBottom(animated: false)
+                // Force layout so self-sizing cells compute correct contentSize
+                // before the scroll, then reveal the table in one shot.
+                tableView.layoutIfNeeded()
+                tableReady = true
+                pinToBottom()
+                tableView.alpha = 1
+            } else if isStreamingUpdate || wasAtBottom {
+                tableView.layoutIfNeeded()
+                pinToBottom()
             }
+        }
+    }
+
+    /// 当前是否停在底部附近（阈值与 `updateComposerInsets` 一致），用户正在拖动时不算。
+    private func isPinnedToBottom() -> Bool {
+        guard tableReady, !tableView.isDragging, !tableView.isDecelerating else { return false }
+        return bottomContentOffsetY() - tableView.contentOffset.y < 64
+    }
+
+    private func bottomContentOffsetY() -> CGFloat {
+        max(-tableView.adjustedContentInset.top,
+            tableView.contentSize.height - tableView.bounds.height + tableView.adjustedContentInset.bottom)
+    }
+
+    /// 按 contentSize 直接贴底，代替 `scrollToRow`：后者对还没排过版的行按估算高度
+    /// 定位，落点不准，真实高度算出来后又会再跳一次。贴底后底部几行才真正排版，
+    /// contentSize 可能随之变化，所以重复到落点稳定为止（通常一到两次）。
+    private func pinToBottom() {
+        for _ in 0..<3 {
+            let target = bottomContentOffsetY()
+            if abs(tableView.contentOffset.y - target) < 0.5 { break }
+            tableView.setContentOffset(CGPoint(x: 0, y: target), animated: false)
+            tableView.layoutIfNeeded()
         }
     }
 
@@ -721,7 +749,7 @@ final class ConversationViewController: UIViewController {
     }
 
     private func handlePickedImage(_ image: UIImage) {
-        guard let thumbnail = Self.makeThumbnailData(image),
+        guard let thumbnail = Self.makeThumbnailData(image, maxDimension: Self.imageThumbnailMaxDimension),
               let fullImageData = image.jpegData(compressionQuality: 0.9) else { return }
         viewModel.sendImage(fullImageData: fullImageData, thumbnail: thumbnail)
     }
@@ -737,7 +765,7 @@ final class ConversationViewController: UIViewController {
             generator.appliesPreferredTrackTransform = true
             if let cgImage = try? generator.copyCGImage(at: .zero, actualTime: nil) {
                 let uiImage = UIImage(cgImage: cgImage)
-                thumbnailData = Self.makeThumbnailData(uiImage)
+                thumbnailData = Self.makeThumbnailData(uiImage, maxDimension: Self.videoThumbnailMaxDimension)
             } else {
                 thumbnailData = nil
             }
@@ -751,9 +779,17 @@ final class ConversationViewController: UIViewController {
         }
     }
 
-    /// Scales the image to at most 200px on its longest side, then iteratively
-    /// lowers JPEG quality until the output is under 60 KB — staying safely
-    /// inside the server's BLOB column limit of 64 KB.
+    /// 随消息发送的缩略图尺寸，与 Android 一致。缩略图放在消息体里，首次登录拉取
+    /// 消息时会全部下发，尺寸直接决定拉取包的大小。图片缩略图只是原图加载出来前
+    /// 的占位；视频缩略图是一直显示的封面，留得大一些。
+    static let imageThumbnailMaxDimension: CGFloat = 160
+    static let videoThumbnailMaxDimension: CGFloat = 240
+    static let thumbnailQuality: CGFloat = 0.5
+
+    /// Scales the image to at most `maxDimension` px on its longest side, then
+    /// encodes it as JPEG at `thumbnailQuality`, lowering the quality further
+    /// only if the output is still over 60 KB — staying safely inside the
+    /// server's BLOB column limit of 64 KB.
     ///
     /// `format.scale = 1` is load-bearing: `UIImage.size` is in points, and a
     /// renderer left at its default screen scale would emit `maxDimension * 3`
@@ -761,7 +797,7 @@ final class ConversationViewController: UIViewController {
     /// 200px — small enough in bytes, but 1MB+ once a receiving client decodes
     /// them, which is over Android's binder transaction limit and broke
     /// forwarding there. Pixel size must not depend on the sender's screen.
-    private static func makeThumbnailData(_ image: UIImage, maxDimension: CGFloat = 200, sizeLimit: Int = 60 * 1024) -> Data? {
+    private static func makeThumbnailData(_ image: UIImage, maxDimension: CGFloat, sizeLimit: Int = 60 * 1024) -> Data? {
         let scale = min(maxDimension / image.size.width, maxDimension / image.size.height, 1)
         let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let format = UIGraphicsImageRendererFormat.default()
@@ -769,7 +805,7 @@ final class ConversationViewController: UIViewController {
         let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
         let scaled = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
 
-        var quality: CGFloat = 0.7
+        var quality: CGFloat = thumbnailQuality
         while quality > 0.1 {
             if let data = scaled.jpegData(compressionQuality: quality), data.count <= sizeLimit {
                 return data
