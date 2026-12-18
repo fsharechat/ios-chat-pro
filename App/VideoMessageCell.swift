@@ -169,6 +169,8 @@ final class VideoMessageCell: UITableViewCell {
         bubbleWidthConstraint.constant = displaySize.width
         bubbleHeightConstraint.constant = displaySize.height
 
+        // 旧版 Android 发出的视频不带时长（解码为 0），不显示 "0:00"
+        durationLabel.isHidden = data.duration <= 0
         durationLabel.text = " \(formatDuration(data.duration)) "
         if data.isOutgoing, data.isUploading {
             statusIndicator.apply(.sending)

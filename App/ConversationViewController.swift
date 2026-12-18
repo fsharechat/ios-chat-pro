@@ -749,7 +749,7 @@ final class ConversationViewController: UIViewController {
     }
 
     private func handlePickedImage(_ image: UIImage) {
-        guard let thumbnail = Self.makeThumbnailData(image, maxDimension: Self.imageThumbnailMaxDimension),
+        guard let thumbnail = Self.makeThumbnailData(image, maxDimension: Self.imageThumbnailMaxDimension, byteBudget: Self.imageThumbnailByteBudget),
               let fullImageData = image.jpegData(compressionQuality: 0.9) else { return }
         viewModel.sendImage(fullImageData: fullImageData, thumbnail: thumbnail)
     }
@@ -765,7 +765,7 @@ final class ConversationViewController: UIViewController {
             generator.appliesPreferredTrackTransform = true
             if let cgImage = try? generator.copyCGImage(at: .zero, actualTime: nil) {
                 let uiImage = UIImage(cgImage: cgImage)
-                thumbnailData = Self.makeThumbnailData(uiImage, maxDimension: Self.videoThumbnailMaxDimension)
+                thumbnailData = Self.makeThumbnailData(uiImage, maxDimension: Self.videoThumbnailMaxDimension, byteBudget: Self.videoThumbnailByteBudget)
             } else {
                 thumbnailData = nil
             }
@@ -784,12 +784,20 @@ final class ConversationViewController: UIViewController {
     /// 的占位；视频缩略图是一直显示的封面，留得大一些。
     static let imageThumbnailMaxDimension: CGFloat = 160
     static let videoThumbnailMaxDimension: CGFloat = 240
+    /// 字节预算，对齐 Android 实测大小（libjpeg 质量 50：图片约 3KB、视频约 5KB）。
+    /// Apple 的 compressionQuality 刻度与 libjpeg 不同，0.5 压得明显更轻——同样
+    /// 240px 的视频封面，iOS 0.5 实测 8.5KB，Android 50 只有 5KB。所以不能照搬
+    /// Android 的质量值，而是从 0.5 起超预算就逐级下调，画面简单的不会被多压。
+    static let imageThumbnailByteBudget = 4 * 1024
+    static let videoThumbnailByteBudget = 6 * 1024
     static let thumbnailQuality: CGFloat = 0.5
+    static let thumbnailMinQuality: CGFloat = 0.3
 
     /// Scales the image to at most `maxDimension` px on its longest side, then
-    /// encodes it as JPEG at `thumbnailQuality`, lowering the quality further
-    /// only if the output is still over 60 KB — staying safely inside the
-    /// server's BLOB column limit of 64 KB.
+    /// encodes it as JPEG starting at `thumbnailQuality`, stepping the quality
+    /// down by 0.1 (no lower than `thumbnailMinQuality`) while the output is
+    /// over `byteBudget`. At these pixel sizes the result stays far below the
+    /// server's 64 KB BLOB column limit even at the floor quality.
     ///
     /// `format.scale = 1` is load-bearing: `UIImage.size` is in points, and a
     /// renderer left at its default screen scale would emit `maxDimension * 3`
@@ -797,7 +805,7 @@ final class ConversationViewController: UIViewController {
     /// 200px — small enough in bytes, but 1MB+ once a receiving client decodes
     /// them, which is over Android's binder transaction limit and broke
     /// forwarding there. Pixel size must not depend on the sender's screen.
-    private static func makeThumbnailData(_ image: UIImage, maxDimension: CGFloat, sizeLimit: Int = 60 * 1024) -> Data? {
+    private static func makeThumbnailData(_ image: UIImage, maxDimension: CGFloat, byteBudget: Int) -> Data? {
         let scale = min(maxDimension / image.size.width, maxDimension / image.size.height, 1)
         let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let format = UIGraphicsImageRendererFormat.default()
@@ -806,13 +814,12 @@ final class ConversationViewController: UIViewController {
         let scaled = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: newSize)) }
 
         var quality: CGFloat = thumbnailQuality
-        while quality > 0.1 {
-            if let data = scaled.jpegData(compressionQuality: quality), data.count <= sizeLimit {
-                return data
-            }
-            quality -= 0.15
+        var data = scaled.jpegData(compressionQuality: quality)
+        while let current = data, current.count > byteBudget, quality > thumbnailMinQuality + 0.001 {
+            quality -= 0.1
+            data = scaled.jpegData(compressionQuality: quality)
         }
-        return scaled.jpegData(compressionQuality: 0.1)
+        return data
     }
 
     /// 从当前 rows 收集全部图片消息组成画廊（含发送中的 pending 图），

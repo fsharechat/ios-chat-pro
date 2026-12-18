@@ -1,5 +1,20 @@
 [
   {
+    "versionName": "2.0.31",
+    "versionCode": 20031,
+    "date": "2026-12-18",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "图片、视频缩略图按体积自动调整压缩质量，与 Android 大小一致（图片约 4KB 以内、视频封面约 6KB 以内），首次登录拉取消息更快。"
+      },
+      {
+        "type": "fix",
+        "content": "没有时长信息的视频（旧版 Android 发出）不再显示 0:00。"
+      }
+    ]
+  },
+  {
     "versionName": "2.0.30",
     "versionCode": 20030,
     "date": "2026-12-18",
