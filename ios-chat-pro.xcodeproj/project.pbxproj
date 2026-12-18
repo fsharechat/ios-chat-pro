@@ -46,6 +46,7 @@
 		5419EAD85D7C9132AB94FBA6 /* NewFriendsEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1499CDEAF049F73974F200A4 /* NewFriendsEntryView.swift */; };
 		58655D10A6FADB326DBF61E1 /* ConversationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82A66CD515543FC918230A83 /* ConversationViewController.swift */; };
 		5CCCCCD8B87CE043CB00EFFA /* FileMessageCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00822E7236C8497D7E1D66E /* FileMessageCell.swift */; };
+		5CCF25D413C8EDCA507F717B /* DetectedLinkActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C62EA7AA22ADB078EAB4E64 /* DetectedLinkActions.swift */; };
 		5DF857D59C206BEC63D76B76 /* ThemeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E848D7102A8E3E27251A49D /* ThemeViewController.swift */; };
 		67A6CD6BE1F7971C10669620 /* RemoveGroupMemberViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78334B401B5DBB1CF612CF05 /* RemoveGroupMemberViewController.swift */; };
 		69EF37A971BD4922FA12CFC5 /* ComposerGlassBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9A174D70D323A3F9C1DE2E /* ComposerGlassBackgroundView.swift */; };
@@ -161,6 +162,7 @@
 		77BB2A466F11B8F6C40A2F3D /* SettingsLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLayout.swift; sourceTree = "<group>"; };
 		78334B401B5DBB1CF612CF05 /* RemoveGroupMemberViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoveGroupMemberViewController.swift; sourceTree = "<group>"; };
 		783F647445420DE668035D28 /* ToggleSwitchCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToggleSwitchCell.swift; sourceTree = "<group>"; };
+		7C62EA7AA22ADB078EAB4E64 /* DetectedLinkActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetectedLinkActions.swift; sourceTree = "<group>"; };
 		82A66CD515543FC918230A83 /* ConversationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationViewController.swift; sourceTree = "<group>"; };
 		85923E6E0B056A0DFB4951CC /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
 		8DFDF68D07E4AD79AFB0B169 /* ContactListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactListViewController.swift; sourceTree = "<group>"; };
@@ -267,6 +269,7 @@
 				82A66CD515543FC918230A83 /* ConversationViewController.swift */,
 				0E4C429A89F749F13C87CB2D /* CreateGroupViewController.swift */,
 				F09B8ED4C8523756ED2CB353 /* DecodedImageCache.swift */,
+				7C62EA7AA22ADB078EAB4E64 /* DetectedLinkActions.swift */,
 				2263D7E6D8C639F12F2E4F68 /* EmberComponents.swift */,
 				A5B57BA175D860CD35445EE7 /* EmberTokens.swift */,
 				767A2D49F043AA9A82A8FFFB /* EmojiPanelView.swift */,
@@ -476,6 +479,7 @@
 				58655D10A6FADB326DBF61E1 /* ConversationViewController.swift in Sources */,
 				1D98913CD1F3FB5C84C16D69 /* CreateGroupViewController.swift in Sources */,
 				3E36E955A43EB55F3946B324 /* DecodedImageCache.swift in Sources */,
+				5CCF25D413C8EDCA507F717B /* DetectedLinkActions.swift in Sources */,
 				CA836E320E6DC1ABB08C31FC /* EmberComponents.swift in Sources */,
 				35F77670E18AE90FAFD91C3E /* EmberTokens.swift in Sources */,
 				E48899C747B0A0BD8C98A028 /* EmojiPanelView.swift in Sources */,

@@ -45,9 +45,37 @@ enum MarkdownRenderer {
             if index > 0 { result.append(NSAttributedString(string: "\n")) }
             append(block, to: result, textColor: textColor, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor, baseFontSize: baseFontSize, availableWidth: availableWidth)
         }
+        applyDetectedLinks(to: result, linkColor: linkColor, linkAttributeKey: linkAttributeKey, linkUnderlineColor: linkUnderlineColor)
         let immutable = NSAttributedString(attributedString: result)
         cache.setObject(immutable, forKey: key)
         return immutable
+    }
+
+    /// 正文里的网址、日期时间、电话号码 / 长数字（取票码、验证码）自动标成
+    /// 链接色 + 下划线，对齐 Android 端 autoLink。已是 Markdown 链接的、
+    /// 行内代码（带底色）和表格 / 代码块图片都跳过。
+    private static func applyDetectedLinks(
+        to result: NSMutableAttributedString,
+        linkColor: UIColor,
+        linkAttributeKey: NSAttributedString.Key,
+        linkUnderlineColor: UIColor?
+    ) {
+        for match in TextLinkDetector.detect(in: result.string) {
+            var skip = false
+            result.enumerateAttributes(in: match.range) { attributes, _, stop in
+                if attributes[linkAttributeKey] != nil || attributes[.attachment] != nil || attributes[.backgroundColor] != nil {
+                    skip = true
+                    stop.pointee = true
+                }
+            }
+            guard !skip else { continue }
+            result.addAttribute(linkAttributeKey, value: match.url, range: match.range)
+            result.addAttribute(.foregroundColor, value: linkColor, range: match.range)
+            if let linkUnderlineColor {
+                result.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: match.range)
+                result.addAttribute(.underlineColor, value: linkUnderlineColor, range: match.range)
+            }
+        }
     }
 
     private static func append(

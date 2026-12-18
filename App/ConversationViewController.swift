@@ -303,7 +303,10 @@ final class ConversationViewController: UIViewController {
                     }
                 }
                 cell.onAvatarLongPressed = { [weak self] in self?.insertMentionFromAvatar(message) }
-                cell.onLinkTapped = { url in UIApplication.shared.open(url) }
+                cell.onLinkTapped = { [weak self] url in
+                    guard let self else { return }
+                    DetectedLinkActions.handle(url, from: self)
+                }
                 return cell
             case .message(let message) where message.videoDuration != nil:
                 let cell = tableView.dequeueReusableCell(withIdentifier: VideoMessageCell.reuseIdentifier, for: indexPath) as! VideoMessageCell
@@ -366,7 +369,10 @@ final class ConversationViewController: UIViewController {
                         self?.navigationController?.pushViewController(TextPreviewViewController(text: streamingRow.text), animated: true)
                     }
                 }
-                cell.onLinkTapped = { url in UIApplication.shared.open(url) }
+                cell.onLinkTapped = { [weak self] url in
+                    guard let self else { return }
+                    DetectedLinkActions.handle(url, from: self)
+                }
                 return cell
             case .systemTip(let tip):
                 let cell = tableView.dequeueReusableCell(withIdentifier: SystemTipMessageCell.reuseIdentifier, for: indexPath) as! SystemTipMessageCell

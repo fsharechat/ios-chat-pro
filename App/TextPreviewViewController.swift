@@ -23,6 +23,7 @@ final class TextPreviewViewController: UIViewController {
         view.backgroundColor = Theme.backgroundPrimary
 
         textView.isEditable = false
+        textView.delegate = self
         renderContent()
         // 与气泡里的链接一致：链接色 + 半透明同色下划线。
         textView.linkTextAttributes = [
@@ -64,5 +65,14 @@ final class TextPreviewViewController: UIViewController {
             renderContent()
             textView.indicatorStyle = traitCollection.userInterfaceStyle == .light ? .black : .white
         }
+    }
+}
+
+extension TextPreviewViewController: UITextViewDelegate {
+    /// 号码 / 日期走与聊天气泡一致的「呼叫 / 复制」菜单，网址仍交给系统。
+    func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange, interaction: UITextItemInteraction) -> Bool {
+        guard interaction == .invokeDefaultAction else { return true }
+        DetectedLinkActions.handle(URL, from: self)
+        return false
     }
 }
