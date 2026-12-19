@@ -177,6 +177,53 @@ final class MessagingServiceTests: XCTestCase {
         XCTAssertEqual(request.id, 0)
     }
 
+    // MARK: - 首次同步状态（会话列表骨架屏）
+
+    private func simulatePullResult(head: Int64) throws {
+        var result = Im_PullMessageResult()
+        result.head = head
+        result.current = head
+        var body = Data([0])
+        body.append(try result.serializedData())
+        fakeTransport.simulateReceivedData(FrameEncoder.encode(signal: .pubAck, subSignal: .mp, messageId: 0, body: body))
+    }
+
+    func test_initialSyncing_onFreshDevice_isTrueUntilFirstPullResultIsProcessed() throws {
+        var changes: [Bool] = []
+        service.onInitialSyncingChange = { changes.append($0) }
+
+        service.pullMessagesSinceLastSync()
+        XCTAssertTrue(service.isInitialSyncing)
+
+        // 新用户没有任何消息，应答为 head=0 也要结束
+        try simulatePullResult(head: 0)
+        XCTAssertFalse(service.isInitialSyncing)
+        XCTAssertEqual(changes, [true, false])
+    }
+
+    func test_initialSyncing_withLocalHistory_staysFalse() throws {
+        try storage.syncState.set(StoredSyncState(msgHead: 77, friendHead: 0, friendRequestHead: 0, settingHead: 0))
+        service.beginInitialSyncIfNeeded()
+        service.pullMessagesSinceLastSync()
+        XCTAssertFalse(service.isInitialSyncing)
+    }
+
+    func test_initialSyncing_endsWhenTheConnectionDrops() {
+        service.beginInitialSyncIfNeeded()
+        XCTAssertTrue(service.isInitialSyncing)
+
+        fakeTransport.simulate(.cancelled)
+        XCTAssertFalse(service.isInitialSyncing)
+    }
+
+    func test_initialSyncing_fallsBackToFalseAfterTimeout() {
+        service.beginInitialSyncIfNeeded()
+        XCTAssertEqual(scheduler.scheduledDelays.last, MessagingService.initialSyncTimeoutSeconds)
+
+        XCTAssertTrue(scheduler.fireNext())
+        XCTAssertFalse(service.isInitialSyncing)
+    }
+
     func test_resend_afterSendFailure_resetsStatusAndSendsNewWireFrame() throws {
         try service.sendText(to: "them", text: "hello")
         scheduler.fireNext() // 5s ack timeout fires -> .sendFailure

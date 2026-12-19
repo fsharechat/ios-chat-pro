@@ -90,6 +90,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let conversationListNav = makeConversationListNavigationController(viewModel: conversationListViewModel)
         conversationListNav.tabBarItem = UITabBarItem(title: "消息", image: UIImage(systemName: "message"), selectedImage: UIImage(systemName: "message.fill"))
         conversationListNav.tabBarItem.tag = 0
+        conversationListViewModel.isInitialSyncing = environment.isInitialSyncing
         conversationListViewModel.$totalUnreadCount
             .sink { [weak tabBarController] count in
                 tabBarController?.setBadge(count > 0 ? (count > 99 ? "99+" : "\(count)") : nil, forTabAt: 0)
@@ -146,7 +147,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // 提示改由顶栏承接。
         let applyConnectionStatus: (IMConnectionStatus) -> Void = { [weak self, weak tabBarController] status in
             switch status {
-            case .connected: tabBarController?.headerTitle = "飞享IM"
+            case .connected:
+                // 与 Android 一致：首次登录拉取首屏期间提示正在加载
+                let syncing = self?.environment.isInitialSyncing ?? false
+                tabBarController?.headerTitle = syncing ? "飞享IM(正在加载中...)" : "飞享IM"
             case .connecting: tabBarController?.headerTitle = "飞享IM(正在连接...)"
             case .disconnected: tabBarController?.headerTitle = "飞享IM(连接断开)"
             }
@@ -154,6 +158,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             self?.aboutController?.refreshConnection()
         }
         environment.onConnectionStatusChange = applyConnectionStatus
+        environment.onInitialSyncingChange = { [weak self, weak conversationListViewModel] syncing in
+            conversationListViewModel?.isInitialSyncing = syncing
+            guard let self else { return }
+            applyConnectionStatus(self.environment.connectionStatus)
+        }
         applyConnectionStatus(environment.connectionStatus)
 
         return tabBarController

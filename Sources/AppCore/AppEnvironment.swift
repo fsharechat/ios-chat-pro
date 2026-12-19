@@ -38,6 +38,11 @@ public final class AppEnvironment {
     /// 新收到的他人语音（不含首次登录全量拉取）。`SceneDelegate` 据此做自动转文字。
     /// 与 `onIncomingMessageAlert` 同样挂在 environment 上，跨登出 / 重登保持。
     public var onIncomingVoiceMessage: ((_ messageUid: Int64, _ serverTimestamp: Int64, _ serverDeltaMillis: Int64) -> Void)?
+    /// 「首次同步中」状态中继（会话列表据此显示骨架屏），由 `SceneDelegate` 赋值。
+    /// 与 `onConnectionStatusChange` 一样挂在 environment 上，跨登出 / 重登保持。
+    public var onInitialSyncingChange: ((Bool) -> Void)?
+    /// 当前是否处于首次同步中；UI 首次绑定时读它拿初始值。
+    public var isInitialSyncing: Bool { messagingService?.isInitialSyncing ?? false }
     /// 当前连接状态；未登录（imClient 为 nil）视为断开。UI 首次绑定时读它
     /// 拿初始值——`connectIfPossible()` 里 `connect()` 先于 UI 构建执行，
     /// 最初的 `.connecting` 事件发出时中继还没被赋值。
@@ -180,6 +185,9 @@ public final class AppEnvironment {
         client.onConnectionStatusChange = { [weak self] status in
             self?.onConnectionStatusChange?(status)
         }
+        service.onInitialSyncingChange = { [weak self] syncing in
+            self?.onInitialSyncingChange?(syncing)
+        }
 
         imClient = client
         messagingService = service
@@ -198,6 +206,7 @@ public final class AppEnvironment {
         callManager = CallManager(messagingService: service, storage: storage, mediaEngine: webRTC, myUserId: { client.userId }, myDeviceId: { client.clientIdentifier }, nowMillis: {
             Int64(Date().timeIntervalSince1970 * 1000) + client.serverTimeDeltaMillis
         })
+        service.beginInitialSyncIfNeeded()
         client.connect()
         return true
     }
@@ -206,6 +215,7 @@ public final class AppEnvironment {
         imClient?.disconnect()
         imClient = nil
         messagingService = nil
+        onInitialSyncingChange?(false)
         contactSyncService = nil
         groupSyncService = nil
         userSettingSyncService = nil

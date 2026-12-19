@@ -182,6 +182,10 @@ public final class MessagingService {
         imClient.onDisconnected = { [weak self] in
             self?.failAllPendingRemoteLoads()
             self?.failAllPendingSpeechToText()
+            self?.setInitialSyncing(false)
+        }
+        receiveMessageHandler.onBatchProcessed = { [weak self] in
+            self?.setInitialSyncing(false)
         }
     }
 
@@ -202,10 +206,40 @@ public final class MessagingService {
     /// exactly "give me everything," and is advanced to the server's real
     /// value only as `ReceiveMessageHandler` actually persists pulled
     /// messages.
+    /// 首次登录（本地 msgHead 为 0）拉取首屏期间为 true，会话列表为空时据此显示骨架屏。
+    /// 第一批拉取结果处理完、连接断开或 30 秒兜底后置为 false，避免一直停在加载状态。
+    public private(set) var isInitialSyncing = false {
+        didSet {
+            if oldValue != isInitialSyncing { onInitialSyncingChange?(isInitialSyncing) }
+        }
+    }
+    public var onInitialSyncingChange: ((Bool) -> Void)?
+    static let initialSyncTimeoutSeconds: TimeInterval = 30
+    private var initialSyncTimeout: SchedulerToken?
+
+    /// 本地还没有任何消息游标时进入「首次同步中」。在 `connect()` 之前调用，
+    /// 让骨架屏从连接阶段就开始显示，而不是等连接应答回来才出现。
+    public func beginInitialSyncIfNeeded() {
+        let localHead = (try? storage.syncState.get())?.msgHead ?? 0
+        if localHead == 0 { setInitialSyncing(true) }
+    }
+
+    private func setInitialSyncing(_ value: Bool) {
+        initialSyncTimeout?.cancel()
+        initialSyncTimeout = nil
+        if value {
+            initialSyncTimeout = scheduler.scheduleOnce(after: Self.initialSyncTimeoutSeconds) { [weak self] in
+                self?.setInitialSyncing(false)
+            }
+        }
+        isInitialSyncing = value
+    }
+
     public func pullMessagesSinceLastSync() {
         let localHead = (try? storage.syncState.get())?.msgHead ?? 0
         if localHead == 0 {
             receiveMessageHandler.suppressUnreadIncrement = true
+            setInitialSyncing(true)
         }
         pullMessages(from: localHead, type: 0)
     }

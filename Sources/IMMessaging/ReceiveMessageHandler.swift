@@ -77,6 +77,10 @@ public final class ReceiveMessageHandler: MessageHandler {
     /// Automatically reset to `false` after the first batch is processed.
     public var suppressUnreadIncrement = false
 
+    /// 每处理完一个 MP 应答（含解析失败、错误码非 0）后触发，`MessagingService`
+    /// 据此结束「首次同步中」状态。
+    public var onBatchProcessed: (() -> Void)?
+
     /// 用户正停留在哪个会话详情页(离开时置回 nil)。命中的会话收到新消息
     /// 不递增未读数/@提醒数 —— 用户正在看,不算未读;否则退回会话列表时
     /// 该会话和「消息」tab 角标会对刚看过的消息重复计数。
@@ -92,6 +96,8 @@ public final class ReceiveMessageHandler: MessageHandler {
     }
 
     public func handle(frame: Frame) {
+        // 所有出口都要通知，否则首次拉取失败时会话列表会一直停在骨架屏
+        defer { onBatchProcessed?() }
         guard let errorCode = frame.body.first, errorCode == 0 else { return }
         guard let result = try? Im_PullMessageResult(serializedBytes: frame.body.dropFirst()) else { return }
         print("[DEBUG-FP][\({ let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"; return f.string(from: Date()) }())] ReceiveMessageHandler: mp frame parsed, messages=\(result.message.count) head=\(result.head)")

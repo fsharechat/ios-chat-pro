@@ -26,6 +26,15 @@ final class ConversationListViewController: UIViewController {
     private var rowsByKey: [RowKey: ConversationRow] = [:]
 
     private let tableView = UITableView()
+    private lazy var skeletonView = ConversationSkeletonView()
+    private lazy var emptyView: UIView = {
+        let label = UILabel()
+        label.text = "暂无会话"
+        label.font = Ember.Typography.meta.font.withSize(14)
+        label.textColor = Theme.textSecondary
+        label.textAlignment = .center
+        return label
+    }()
 
     /// Set by `SceneDelegate` — pushes the chat screen for the tapped row.
     /// A placeholder until a later plan builds the real one.
@@ -113,6 +122,21 @@ final class ConversationListViewController: UIViewController {
                 if !changed.isEmpty { snapshot.reconfigureItems(changed) }
                 // 微信风格：来新消息/顺序变化直接刷新，不带切换动画。
                 self.dataSource.apply(snapshot, animatingDifferences: false)
+            }
+            .store(in: &cancellables)
+
+        // 首次登录拉取期间列表为空：骨架屏铺满列表；拉取结束仍为空才显示「暂无会话」。
+        Publishers.CombineLatest(viewModel.$rows.map(\.isEmpty), viewModel.$isInitialSyncing)
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] isEmpty, isSyncing in
+                guard let self else { return }
+                if !isEmpty {
+                    self.tableView.backgroundView = nil
+                } else if isSyncing {
+                    self.tableView.backgroundView = self.skeletonView
+                } else {
+                    self.tableView.backgroundView = self.emptyView
+                }
             }
             .store(in: &cancellables)
     }

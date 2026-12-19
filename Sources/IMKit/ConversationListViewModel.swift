@@ -9,6 +9,9 @@ public final class ConversationListViewModel {
     /// 所有非免打扰会话的未读数总和，供「消息」tab 角标使用。
     /// 免打扰会话不计入 —— 与 Android 端及微信一致，静音会话不推高 tab 数字。
     @Published public private(set) var totalUnreadCount: Int = 0
+    /// 首次登录拉取首屏期间为 true（由 `SceneDelegate` 从 `AppEnvironment` 转发）。
+    /// 列表为空时，界面据此显示骨架屏而不是「暂无会话」。
+    @Published public var isInitialSyncing: Bool = false
 
     private let storage: IMStorage
     private let contactSync: ContactInfoFetching?

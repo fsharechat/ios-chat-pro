@@ -77,6 +77,7 @@
 		A75FCD387555CBC8F03D73FE /* AppHeaderBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC9EF02E062FD6C49FC6F8D9 /* AppHeaderBar.swift */; };
 		AB252857C7E784446EBA5D85 /* GlassTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31486E9438EF069A35DFB6A2 /* GlassTabBar.swift */; };
 		AC4CF93C08183929C472085A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FA326C9B762DCAB590F502 /* AppDelegate.swift */; };
+		ACAA7C206FFC58758DC5772A /* ConversationSkeletonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0352BCA3D50CD775582F0BF1 /* ConversationSkeletonView.swift */; };
 		AE4D18289E2ECEEDF219DED5 /* VoiceRecordingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFAB5D24B5E967ACE03F1890 /* VoiceRecordingController.swift */; };
 		B0EFF1C4DDDD6E6588C31290 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 245A8DCD66CF4BF518D7B079 /* WebRTC */; };
 		B4D4EDF98006BDCDAD271B46 /* TextSelectionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A8B15A7E069D34684A5286 /* TextSelectionController.swift */; };
@@ -108,6 +109,7 @@
 
 /* Begin PBXFileReference section */
 		01F48A9FE1740DCDDAC2EBD0 /* TextPreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextPreviewViewController.swift; sourceTree = "<group>"; };
+		0352BCA3D50CD775582F0BF1 /* ConversationSkeletonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSkeletonView.swift; sourceTree = "<group>"; };
 		03560F1E35A1CD83F06CBEFF /* GroupQRCodeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupQRCodeViewController.swift; sourceTree = "<group>"; };
 		060A7470530CBB16BEE6E37A /* FileDownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloadManager.swift; sourceTree = "<group>"; };
 		0832B3942D777D6A0D67E100 /* NewFriendsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFriendsViewController.swift; sourceTree = "<group>"; };
@@ -266,6 +268,7 @@
 				8DFDF68D07E4AD79AFB0B169 /* ContactListViewController.swift */,
 				60C53CDF7ECE24AB7925139E /* ConversationListCell.swift */,
 				E3FE0167E8E8C013706DF83B /* ConversationListViewController.swift */,
+				0352BCA3D50CD775582F0BF1 /* ConversationSkeletonView.swift */,
 				82A66CD515543FC918230A83 /* ConversationViewController.swift */,
 				0E4C429A89F749F13C87CB2D /* CreateGroupViewController.swift */,
 				F09B8ED4C8523756ED2CB353 /* DecodedImageCache.swift */,
@@ -476,6 +479,7 @@
 				951AC39EF02FC7F336FCCFCB /* ContactListViewController.swift in Sources */,
 				D91FAF18E648543CFB927ED6 /* ConversationListCell.swift in Sources */,
 				40533D31B36757999CD71E73 /* ConversationListViewController.swift in Sources */,
+				ACAA7C206FFC58758DC5772A /* ConversationSkeletonView.swift in Sources */,
 				58655D10A6FADB326DBF61E1 /* ConversationViewController.swift in Sources */,
 				1D98913CD1F3FB5C84C16D69 /* CreateGroupViewController.swift in Sources */,
 				3E36E955A43EB55F3946B324 /* DecodedImageCache.swift in Sources */,
