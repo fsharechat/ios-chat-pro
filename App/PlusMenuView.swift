@@ -136,7 +136,11 @@ final class PlusMenuView: UIView {
 
         }
 
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(backdropTapped(_:))))
+        let backdropTap = UITapGestureRecognizer(target: self, action: #selector(backdropTapped(_:)))
+        // 卡片上的触摸不交给这个手势：选项行是自定义 UIControl，不像 UIButton 那样有系统特殊处理，
+        // 父视图的点击手势一识别就会取消选项的触摸，选项点了没反应、菜单也不关
+        backdropTap.delegate = self
+        addGestureRecognizer(backdropTap)
     }
 
     private func makeRow(item: Item, index: Int) -> UIControl {
@@ -216,6 +220,12 @@ final class PlusMenuView: UIView {
             completion?()
             self.onDismiss?()
         })
+    }
+}
+
+extension PlusMenuView: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        isCardHidden || !card.frame.contains(touch.location(in: self))
     }
 }
 

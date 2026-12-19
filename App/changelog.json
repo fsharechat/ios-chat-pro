@@ -1,5 +1,16 @@
 [
   {
+    "versionName": "2.0.34",
+    "versionCode": 20034,
+    "date": "2026-12-19",
+    "changes": [
+      {
+        "type": "fix",
+        "content": "修复上一版长按会话、长按消息、主界面「+」弹出的菜单，点选项没有反应、菜单也不关闭的问题。"
+      }
+    ]
+  },
+  {
     "versionName": "2.0.33",
     "versionCode": 20033,
     "date": "2026-12-19",
