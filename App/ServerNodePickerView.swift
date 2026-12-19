@@ -130,11 +130,36 @@ private final class NodeRow: UIControl {
     }
 
     private let radioImageView = UIImageView()
+    private let highlightView = UIView()
     private let latencyLabel = UILabel()
+
+    override var isHighlighted: Bool {
+        didSet {
+            UIView.animate(withDuration: isHighlighted ? 0 : 0.18, delay: 0,
+                           options: [.beginFromCurrentState, .allowUserInteraction]) {
+                self.highlightView.alpha = self.isHighlighted ? 1 : 0
+            }
+        }
+    }
     private let spinner = UIActivityIndicatorView(style: .medium)
 
     init(title: String, subtitle: String, showsLatency: Bool) {
         super.init(frame: .zero)
+
+        // 按下时整行显示高亮底色
+        highlightView.backgroundColor = Theme.pressedFill
+        highlightView.layer.cornerRadius = 10
+        highlightView.layer.cornerCurve = .continuous
+        highlightView.alpha = 0
+        highlightView.isUserInteractionEnabled = false
+        highlightView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(highlightView)
+        NSLayoutConstraint.activate([
+            highlightView.topAnchor.constraint(equalTo: topAnchor),
+            highlightView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            highlightView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -8),
+            highlightView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 8),
+        ])
 
         radioImageView.tintColor = Theme.accent
         radioImageView.contentMode = .scaleAspectFit

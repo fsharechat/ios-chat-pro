@@ -20,11 +20,7 @@ final class ConversationListCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = Theme.backgroundPrimary
-        let pressed = UIView()
-        pressed.backgroundColor = Theme.backgroundTertiary
-        pressed.layer.cornerRadius = Ember.Radius.tile
-        pressed.layer.cornerCurve = .continuous
-        selectedBackgroundView = PressedBackgroundView(content: pressed)
+        selectedBackgroundView = PressedRowBackgroundView()
         layoutViews()
     }
 
@@ -179,23 +175,6 @@ final class ConversationListCell: UITableViewCell {
     }()
 
     /// 按下态：左右各缩进 8pt 的圆角块，而不是整行铺满。
-    private final class PressedBackgroundView: UIView {
-        init(content: UIView) {
-            super.init(frame: .zero)
-            content.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(content)
-            NSLayoutConstraint.activate([
-                content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-                content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-                content.topAnchor.constraint(equalTo: topAnchor, constant: 2),
-                content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
-            ])
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    }
-
     /// 未读数胶囊角标：在文字宽度上补两侧内边距，保证多位数不贴边、
     /// 单位数配合外部的 18pt 最小宽/高约束成正圆且数字居中。
     private final class BadgeLabel: UILabel {

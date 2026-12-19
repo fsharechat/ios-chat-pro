@@ -19,9 +19,9 @@ enum SettingsLayout {
         stack.layer.cornerRadius = Ember.Radius.statTile
         stack.layer.cornerCurve = .continuous
         stack.layer.borderWidth = 1
+        // 行直接贴着卡片上下边：按压高亮铺满整行，首尾两行由 clipsToBounds 按卡片圆角裁切
+        // （原来上下各留 4pt，按下时卡片顶边、底边各有一条高亮铺不到的缝）
         stack.clipsToBounds = true
-        stack.isLayoutMarginsRelativeArrangement = true
-        stack.directionalLayoutMargins = .init(top: 4, leading: 0, bottom: 4, trailing: 0)
         return stack
     }
 
@@ -160,7 +160,7 @@ enum SettingsLayout {
             content.bottomAnchor.constraint(equalTo: button.bottomAnchor)
         ])
         button.configurationUpdateHandler = { button in
-            button.backgroundColor = button.isHighlighted ? Theme.backgroundTertiary : .clear
+            button.backgroundColor = button.isHighlighted ? Theme.pressedFill : .clear
         }
         return button
     }

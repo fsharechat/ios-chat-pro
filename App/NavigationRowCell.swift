@@ -1,7 +1,7 @@
 // App/NavigationRowCell.swift
 import UIKit
 
-final class NavigationRowCell: UITableViewCell {
+final class NavigationRowCell: ThemedPressTableViewCell {
     static let reuseIdentifier = "NavigationRowCell"
 
     private let titleLabel = UILabel()

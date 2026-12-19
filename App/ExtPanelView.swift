@@ -106,6 +106,7 @@ final class ExtPanelView: UIView {
         label.isAccessibilityElement = false
         container.addGestureRecognizer(UITapGestureRecognizer(target: self, action: action))
         container.onActivate = { [weak self] in _ = self?.perform(action) }
+        container.tile = button
         container.addArrangedSubview(button)
         container.addArrangedSubview(label)
         label.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, constant: -4).isActive = true
@@ -123,8 +124,37 @@ final class ExtPanelView: UIView {
 
 private final class ComposerExtensionItem: UIStackView {
     var onActivate: (() -> Void)?
+    /// 图标方块：按下时底色换成主题色调的按压色（与 Android 的 ext_panel_tile_pressed_bg 一致）
+    weak var tile: UIView?
+    private static let pressedTileColor = Theme.pressed(over: Theme.popupCard)
+
     override func accessibilityActivate() -> Bool {
         onActivate?()
         return true
+    }
+
+    // 点击由 tap 手势处理；touches 只用来做按下 / 松开的视觉反馈。
+    // 手势识别成功会取消触摸（touchesCancelled），同样恢复原样。
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        setPressed(true)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        setPressed(false)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        setPressed(false)
+    }
+
+    private func setPressed(_ pressed: Bool) {
+        guard let tile else { return }
+        UIView.animate(withDuration: pressed ? 0 : 0.2, delay: 0,
+                       options: [.beginFromCurrentState, .allowUserInteraction]) {
+            tile.backgroundColor = pressed ? Self.pressedTileColor : Theme.popupCard
+        }
     }
 }

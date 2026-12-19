@@ -1,7 +1,7 @@
 // App/TextValueRowCell.swift
 import UIKit
 
-final class TextValueRowCell: UITableViewCell {
+final class TextValueRowCell: ThemedPressTableViewCell {
     static let reuseIdentifier = "TextValueRowCell"
 
     private let titleLabel = UILabel()

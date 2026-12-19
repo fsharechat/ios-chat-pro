@@ -7,7 +7,7 @@ import UIKit
 /// a normal Auto-Layout-managed view) UIKit only sizes from its explicit
 /// `frame` — `ContactListViewController.viewDidLayoutSubviews()` re-sets
 /// that frame on every layout pass to track the table's current width.
-final class NewFriendsEntryView: UIView {
+final class NewFriendsEntryView: PressableRowView {
     var onTapped: (() -> Void)?
 
     private let iconBackgroundView = UIView()

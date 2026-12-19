@@ -18,6 +18,24 @@ public enum Theme {
     public static let backgroundTertiary = Ember.Color.surfaceHi
     /// 卡片 / 弹出菜单 / 弹框。
     public static let popupCard = Ember.Color.surface
+    /// 弹出菜单、面板选项按下时的高亮底色：主题色（金）叠加低透明度，与 Android 的按压色一致
+    /// （Android 用 ember_surface_hi，浅色 #F3E5DA；金色 15% 叠在白色卡片上约 #F6E8D6）
+    public static let pressedFill = UIColor { trait in
+        Ember.Color.gold.resolvedColor(with: trait)
+            .withAlphaComponent(trait.userInterfaceStyle == .dark ? 0.14 : 0.15)
+    }
+
+    /// 把 `pressedFill` 叠在不透明底色上得到的不透明颜色，用于直接替换控件背景色
+    public static func pressed(over base: UIColor) -> UIColor {
+        UIColor { trait in
+            var (br, bg, bb, ba): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            var (fr, fg, fb, fa): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            base.resolvedColor(with: trait).getRed(&br, green: &bg, blue: &bb, alpha: &ba)
+            pressedFill.resolvedColor(with: trait).getRed(&fr, green: &fg, blue: &fb, alpha: &fa)
+            return UIColor(red: br + (fr - br) * fa, green: bg + (fg - bg) * fa,
+                           blue: bb + (fb - bb) * fa, alpha: ba)
+        }
+    }
     public static let surface = Ember.Color.surface
 
     // MARK: - 文字

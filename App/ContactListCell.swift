@@ -11,6 +11,8 @@ final class ContactListCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = Theme.backgroundPrimary
+        // 与会话列表一致：按下时内缩圆角的主题色高亮
+        selectedBackgroundView = PressedRowBackgroundView()
         layoutViews()
     }
 

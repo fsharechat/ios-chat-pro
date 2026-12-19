@@ -22,6 +22,9 @@ final class PlusMenuView: UIView {
     }
 
     private let card = UIView()
+    /// 承载各行并按卡片圆角裁切：按压高亮铺满整行，首尾两行的角跟着卡片圆角走。
+    /// 阴影留在外层 card 上，所以不能直接裁 card。
+    private let cardContent = UIView()
     private var items: [Item] = []
     private var isDismissing = false
     private var isCardHidden = false
@@ -119,10 +122,17 @@ final class PlusMenuView: UIView {
         card.frame = cardFrame
         addSubview(card)
 
+        cardContent.frame = card.bounds
+        cardContent.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cardContent.layer.cornerRadius = Theme.cardCornerRadius
+        cardContent.layer.cornerCurve = .continuous
+        cardContent.clipsToBounds = true
+        card.addSubview(cardContent)
+
         for (index, item) in items.enumerated() {
             let row = makeRow(item: item, index: index)
             row.frame = CGRect(x: 0, y: Self.rowHeight * CGFloat(index), width: Self.cardWidth, height: Self.rowHeight)
-            card.addSubview(row)
+            cardContent.addSubview(row)
 
         }
 
@@ -130,7 +140,9 @@ final class PlusMenuView: UIView {
     }
 
     private func makeRow(item: Item, index: Int) -> UIControl {
-        let row = UIButton(type: .system)
+        // 不用 UIButton：系统按钮的按下效果只作用于自己的标题和图片，
+        // 对后加的图标、文字子视图不生效，按下去没有任何反馈
+        let row = MenuRowControl()
         row.tag = index
         let tint = item.isDestructive ? Theme.destructive : Theme.textPrimary
 
@@ -162,9 +174,18 @@ final class PlusMenuView: UIView {
     }
 
     @objc private func rowTapped(_ sender: UIControl) {
+        guard !isDismissing else { return }
         let handler = items[sender.tag].handler
-        animateOut { handler() }
+        // 松手后保留高亮一小会儿再收起，让人看清点的是哪一项
+        (sender as? MenuRowControl)?.holdHighlight()
+        UISelectionFeedbackGenerator().selectionChanged()
+        card.isUserInteractionEnabled = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.selectionHoldDuration) { [weak self] in
+            self?.animateOut { handler() }
+        }
     }
+
+    private static let selectionHoldDuration: TimeInterval = 0.12
 
     @objc private func backdropTapped(_ recognizer: UITapGestureRecognizer) {
         guard !card.frame.contains(recognizer.location(in: self)) else { return }
@@ -195,5 +216,47 @@ final class PlusMenuView: UIView {
             completion?()
             self.onDismiss?()
         })
+    }
+}
+
+/// 菜单的一行：按下时整行显示主题色高亮（与 Android 一致），松手后可由菜单保持高亮直到收起。
+private final class MenuRowControl: UIControl {
+    private let highlightView = UIView()
+    private var isHeld = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        highlightView.backgroundColor = Theme.pressedFill
+        highlightView.alpha = 0
+        highlightView.isUserInteractionEnabled = false
+        addSubview(highlightView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        highlightView.frame = bounds
+        sendSubviewToBack(highlightView)
+    }
+
+    override var isHighlighted: Bool {
+        didSet { updateHighlight(animated: !isHighlighted) }
+    }
+
+    func holdHighlight() {
+        isHeld = true
+        updateHighlight(animated: false)
+    }
+
+    private func updateHighlight(animated: Bool) {
+        let visible = isHighlighted || isHeld
+        let apply = { self.highlightView.alpha = visible ? 1 : 0 }
+        if animated {
+            UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction], animations: apply)
+        } else {
+            apply()
+        }
     }
 }

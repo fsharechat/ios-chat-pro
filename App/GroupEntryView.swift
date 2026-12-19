@@ -1,7 +1,7 @@
 // App/GroupEntryView.swift
 import UIKit
 
-final class GroupEntryView: UIView {
+final class GroupEntryView: PressableRowView {
     var onTapped: (() -> Void)?
 
     private let iconBackgroundView = UIView()
