@@ -18,6 +18,9 @@ final class TextMessageCell: UITableViewCell {
     /// 引用块：文本消息带引用时显示在气泡下方，点击查看被引用的完整内容
     private let quoteView = UIView()
     private let quoteLabel = UILabel()
+    /// 原消息是图片 / 视频且在本地时，引用块右侧的缩略图（视频叠播放图标）
+    private let quoteThumbView = UIImageView()
+    private let quotePlayIcon = UIImageView(image: UIImage(systemName: "play.fill"))
 
     var onRetryTapped: (() -> Void)?
     var onExpandTapped: (() -> Void)?
@@ -135,13 +138,35 @@ final class TextMessageCell: UITableViewCell {
         quoteLabel.textColor = Theme.textSecondary
         quoteLabel.numberOfLines = 2
         quoteLabel.lineBreakMode = .byTruncatingTail
-        quoteLabel.translatesAutoresizingMaskIntoConstraints = false
-        quoteView.addSubview(quoteLabel)
+        quoteThumbView.contentMode = .scaleAspectFill
+        quoteThumbView.clipsToBounds = true
+        quoteThumbView.layer.cornerRadius = 4
+        quoteThumbView.isHidden = true
+        quotePlayIcon.tintColor = .white
+        quotePlayIcon.contentMode = .scaleAspectFit
+        quotePlayIcon.layer.shadowColor = UIColor.black.cgColor
+        quotePlayIcon.layer.shadowOpacity = 0.4
+        quotePlayIcon.layer.shadowRadius = 2
+        quotePlayIcon.layer.shadowOffset = .zero
+        quotePlayIcon.translatesAutoresizingMaskIntoConstraints = false
+        quoteThumbView.addSubview(quotePlayIcon)
+        let quoteStack = UIStackView(arrangedSubviews: [quoteLabel, quoteThumbView])
+        quoteStack.axis = .horizontal
+        quoteStack.alignment = .center
+        quoteStack.spacing = 8
+        quoteStack.translatesAutoresizingMaskIntoConstraints = false
+        quoteView.addSubview(quoteStack)
         NSLayoutConstraint.activate([
-            quoteLabel.topAnchor.constraint(equalTo: quoteView.topAnchor, constant: 6),
-            quoteLabel.bottomAnchor.constraint(equalTo: quoteView.bottomAnchor, constant: -6),
-            quoteLabel.leadingAnchor.constraint(equalTo: quoteView.leadingAnchor, constant: 10),
-            quoteLabel.trailingAnchor.constraint(equalTo: quoteView.trailingAnchor, constant: -10),
+            quoteStack.topAnchor.constraint(equalTo: quoteView.topAnchor, constant: 6),
+            quoteStack.bottomAnchor.constraint(equalTo: quoteView.bottomAnchor, constant: -6),
+            quoteStack.leadingAnchor.constraint(equalTo: quoteView.leadingAnchor, constant: 10),
+            quoteStack.trailingAnchor.constraint(equalTo: quoteView.trailingAnchor, constant: -10),
+            quoteThumbView.widthAnchor.constraint(equalToConstant: 36),
+            quoteThumbView.heightAnchor.constraint(equalToConstant: 36),
+            quotePlayIcon.centerXAnchor.constraint(equalTo: quoteThumbView.centerXAnchor),
+            quotePlayIcon.centerYAnchor.constraint(equalTo: quoteThumbView.centerYAnchor),
+            quotePlayIcon.widthAnchor.constraint(equalToConstant: 14),
+            quotePlayIcon.heightAnchor.constraint(equalToConstant: 14),
         ])
         quoteView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(quoteTapped)))
         bubbleColumn.addArrangedSubview(quoteView)
@@ -245,6 +270,7 @@ final class TextMessageCell: UITableViewCell {
             quoteLabel.text = nil
             quoteView.isHidden = true
         }
+        setQuoteThumbnail(nil, isVideo: false)
 
         let showsSender = !isOutgoing && row.senderDisplayName != nil
 
@@ -343,6 +369,14 @@ final class TextMessageCell: UITableViewCell {
     }
 
     @objc private func expandTapped() { onExpandTapped?() }
+    /// 会话页在 configure 之后按本地原消息设置：图片 / 视频的缩略图，nil 隐藏
+    func setQuoteThumbnail(_ data: Data?, isVideo: Bool) {
+        let image = data.flatMap { UIImage(data: $0) }
+        quoteThumbView.image = image
+        quoteThumbView.isHidden = image == nil
+        quotePlayIcon.isHidden = !isVideo
+    }
+
     @objc private func quoteTapped() {
         guard let quote = lastConfiguredRow?.quote else { return }
         onQuoteTapped?(quote)

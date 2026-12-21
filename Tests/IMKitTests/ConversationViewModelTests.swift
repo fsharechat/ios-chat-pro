@@ -271,6 +271,24 @@ final class ConversationViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.canLocateQuoted(quote))
     }
 
+    func test_quotedRow_exposesMediaOfLocalOriginal() throws {
+        let thumb = Data([1, 2, 3])
+        try storage.messages.insert(StoredMessage(localMessageId: 1, messageUid: 400, conversationType: .single, target: "them", from: "them", content: .image(thumbnail: thumb, remoteURL: "https://x/a.jpg", localPath: nil), timestamp: 1_000, status: .unread, direction: .receive))
+        try storage.messages.insert(StoredMessage(localMessageId: 2, messageUid: 401, conversationType: .single, target: "them", from: "them", content: .video(thumbnail: thumb, remoteURL: "https://x/v.mp4", localPath: nil, duration: 5), timestamp: 1_001, status: .unread, direction: .receive))
+        waitForFirstNonEmptyRows()
+
+        let image = viewModel.quotedRow(QuoteInfo(messageUid: 400, userId: "them", userDisplayName: "t", digest: "[图片]", contentType: 3))
+        XCTAssertEqual(image?.imageThumbnail, thumb)
+        XCTAssertEqual(image?.imageRemoteURL, "https://x/a.jpg")
+        XCTAssertNil(image?.videoDuration)
+
+        let video = viewModel.quotedRow(QuoteInfo(messageUid: 401, userId: "them", userDisplayName: "t", digest: "[视频]", contentType: 6))
+        XCTAssertEqual(video?.videoDuration, 5)
+        XCTAssertEqual(video?.imageRemoteURL, "https://x/v.mp4")
+
+        XCTAssertNil(viewModel.quotedRow(QuoteInfo(messageUid: 999, userId: "them", userDisplayName: "t", digest: "[图片]", contentType: 3)))
+    }
+
     func test_loadMore_setsCanLoadMoreFalseWhenFewerThanAPageRemains() throws {
         for i in 0..<4 {
             try storage.messages.insert(StoredMessage(localMessageId: Int64(i), conversationType: .single, target: "them", from: "them", content: .text("msg\(i)"), timestamp: Int64(1_000 + i), status: .unread, direction: .receive))

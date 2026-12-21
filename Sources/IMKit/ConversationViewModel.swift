@@ -792,6 +792,17 @@ public final class ConversationViewModel {
         return message
     }
 
+    /// 被引用的原消息转成行（缩略图、媒体地址、文件名等），本地没有时为 nil
+    public func quotedRow(_ quote: QuoteInfo) -> StoredMessageRow? {
+        guard let original = quotedOriginal(quote), case .message(let row) = makeRow(original) else { return nil }
+        return row
+    }
+
+    /// 原消息是否已在当前列表里（画廊、语音播放按列表里的行定位）
+    public func isLoaded(storageId: Int64) -> Bool {
+        rows.contains { if case .message(let m) = $0 { return m.storageId == storageId }; return false }
+    }
+
     /// 全文页是否显示「定位到聊天位置」：原消息在本地才能定位
     public func canLocateQuoted(_ quote: QuoteInfo) -> Bool {
         quotedOriginal(quote) != nil

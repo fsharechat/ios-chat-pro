@@ -293,7 +293,11 @@ final class ConversationViewController: UIViewController {
                 let expanded = self?.expandedMessageIds.contains(message.storageId) ?? false
                 cell.configure(with: message, displayMode: expanded ? .fullText(showCollapse: true) : .folded)
                 cell.onRetryTapped = { [weak self] in self?.viewModel.retry(row: row) }
-                // 点引用块：进入全文页查看被引用的内容（原消息在本地时是全文，否则是摘要）
+                // 引用的原消息是图片 / 视频且在本地时显示缩略图；点引用块按原消息类型打开
+                if let quote = message.quote, let original = self?.viewModel.quotedRow(quote) {
+                    cell.setQuoteThumbnail(Self.isQuoteThumbnailSource(original) ? original.imageThumbnail : nil,
+                                           isVideo: original.videoDuration != nil)
+                }
                 cell.onQuoteTapped = { [weak self] quote in
                     self?.showQuotedContent(quote)
                 }
@@ -435,8 +439,46 @@ final class ConversationViewController: UIViewController {
     /// diffable 不会自己刷新,需要显式 reload。
     // MARK: - 引用
 
-    /// 点引用块：进入全文页查看被引用的内容；原消息在本地时显示「定位到聊天位置」
+    /// 引用块里显示缩略图的原消息：图片、视频
+    private static func isQuoteThumbnailSource(_ message: StoredMessageRow) -> Bool {
+        message.videoDuration != nil || (isImageMessage(message) && message.fileName == nil && message.voiceDuration == nil)
+    }
+
+    /// 点引用块，按原消息类型打开：图片进画廊、视频播放、语音播放、文件预览（没下载先下载）、
+    /// 位置看地图，文字进全文页（可「定位到聊天位置」）。原消息不在本地时全文页显示摘要
     private func showQuotedContent(_ quote: QuoteInfo) {
+        guard let original = viewModel.quotedRow(quote) else {
+            showQuotedText(quote)
+            return
+        }
+        if original.text?.hasPrefix("[语音]") == true {
+            viewModel.markPlayed(row: original)
+            playVoice(urlString: original.imageRemoteURL, cell: visibleCell(of: original) as? VoiceMessageCell)
+        } else if original.fileName != nil {
+            handleFileTap(message: original)
+        } else if let lat = original.locationLat, let lng = original.locationLng {
+            presentLocationPreview(lat: lat, lng: lng, title: original.text ?? "位置")
+        } else if original.videoDuration != nil {
+            presentVideoPlayer(urlString: original.imageRemoteURL)
+        } else if Self.isImageMessage(original) {
+            if viewModel.isLoaded(storageId: original.storageId) {
+                presentImageGallery(from: .message(original))
+            } else {
+                let item = GalleryItem(thumbnail: original.imageThumbnail, remoteURL: original.imageRemoteURL)
+                present(ImageGalleryViewController(items: [item], startIndex: 0), animated: true)
+            }
+        } else {
+            showQuotedText(quote)
+        }
+    }
+
+    private func visibleCell(of message: StoredMessageRow) -> UITableViewCell? {
+        guard let indexPath = dataSource.indexPath(for: .message(message)) else { return nil }
+        return tableView.cellForRow(at: indexPath)
+    }
+
+    /// 全文页查看被引用的文字；原消息在本地时显示「定位到聊天位置」
+    private func showQuotedText(_ quote: QuoteInfo) {
         let preview = TextPreviewViewController(text: viewModel.quotedFullText(quote))
         if viewModel.canLocateQuoted(quote) {
             preview.onLocate = { [weak self] in self?.returnAndLocate(messageUid: quote.messageUid) }
