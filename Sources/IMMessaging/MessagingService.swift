@@ -46,6 +46,8 @@ public final class MessagingService {
         var receivedBodyBytes: Int
         /// 非 nil 表示这是一次断层补拉（`fillGap`），响应落库时要顺带收尾断层。
         let gapFill: GapFill?
+        /// 非 nil 表示只取一条消息给调用方看（`fetchRemoteMessage`），不落库
+        var peek: ((StoredMessage?) -> Void)? = nil
     }
     private struct GapFill {
         let conversationType: ConversationType
@@ -495,6 +497,28 @@ public final class MessagingService {
         sendRemoteLoad(conversationType: conversationType, target: target, line: line, beforeUid: beforeUid, count: count, gapFill: gapFill, completion: completion)
     }
 
+    /// 向服务端取一条指定 uid 的消息（引用的原消息不在本地时用）。只在内存里转成
+    /// `StoredMessage` 交给调用方，**不落库**：单独插一条很早的消息会在本地历史里
+    /// 造成空洞，往上翻页时会以它为游标向服务端拉，跳过中间的消息。
+    /// 服务端按 `_mid < beforeUid` 倒序取，所以 beforeUid = uid + 1、count = 1 正好取回它；
+    /// 取回的 uid 不符（原消息已删或不在这个会话）、请求失败时回调 nil。
+    public func fetchRemoteMessage(
+        conversationType: ConversationType,
+        target: String,
+        line: Int,
+        messageUid: Int64,
+        completion: @escaping (StoredMessage?) -> Void
+    ) {
+        guard messageUid > 0, messageUid < Int64.max else { completion(nil); return }
+        sendRemoteLoad(
+            conversationType: conversationType, target: target, line: line,
+            beforeUid: messageUid + 1, count: 1, gapFill: nil,
+            completion: { _ in }, peek: { message in
+                completion(message?.messageUid == messageUid ? message : nil)
+            }
+        )
+    }
+
     private func sendRemoteLoad(
         conversationType: ConversationType,
         target: String,
@@ -502,7 +526,8 @@ public final class MessagingService {
         beforeUid: Int64,
         count: Int,
         gapFill: GapFill?,
-        completion: @escaping (Int?) -> Void
+        completion: @escaping (Int?) -> Void,
+        peek: ((StoredMessage?) -> Void)? = nil
     ) {
         var request = Im_LoadRemoteMessages()
         request.conversation.type = Int32(conversationType.rawValue)
@@ -517,13 +542,16 @@ public final class MessagingService {
             completion: completion,
             startedAtMillis: nowMillis(),
             receivedBodyBytes: 0,
-            gapFill: gapFill
+            gapFill: gapFill,
+            peek: peek
         )
     }
 
     private func scheduleRemoteLoadTimeout(wireId: UInt16) -> SchedulerToken {
         scheduler.scheduleOnce(after: Self.remoteLoadIdleTimeout) { [weak self] in
-            self?.pendingRemoteLoads.removeValue(forKey: wireId)?.completion(nil)
+            guard let pending = self?.pendingRemoteLoads.removeValue(forKey: wireId) else { return }
+            pending.completion(nil)
+            pending.peek?(nil)
         }
     }
 
@@ -553,6 +581,7 @@ public final class MessagingService {
         for (_, pending) in cancelled {
             pending.timeoutToken.cancel()
             pending.completion(nil)
+            pending.peek?(nil)
         }
     }
 
@@ -563,6 +592,11 @@ public final class MessagingService {
         // 只是不再回调调用方（它早已收到 nil 并结束了自己的刷新）。
         let pending = pendingRemoteLoads.removeValue(forKey: wireId)
         pending?.timeoutToken.cancel()
+        // 只取一条给调用方看：不落库，也不走下面的历史入库
+        if let pending, let peek = pending.peek {
+            peek(messages?.first.flatMap(storedHistoryMessage))
+            return
+        }
         // `nil` = server-reported error → a failed request; an empty page is
         // a *successful* "no more history" and completes with 0.
         guard let messages else { pending?.completion(nil); return }
@@ -602,10 +636,22 @@ public final class MessagingService {
         if (try? storage.messages.message(uid: wireMessage.messageID, db: db)) != nil {
             return false // already have it via server uid
         }
-        if [401, 402, 403, 404, 405, 406].contains(wireMessage.content.type) {
-            return false // transient call signaling never persists (see ReceiveMessageHandler)
+        guard let message = storedHistoryMessage(wireMessage) else { return false }
+        do {
+            try storage.messages.insert(message, db: db)
+            return true
+        } catch {
+            return false // one malformed row shouldn't abort the rest of the batch
         }
-        guard var content = try? MessageContentCodec.decode(wireMessage.content) else { return false }
+    }
+
+    /// 历史消息的 wire → 本地模型转换（不落库）；不该入库的（通话信令、解不出的内容）返回 nil
+    private func storedHistoryMessage(_ wireMessage: Im_Message) -> StoredMessage? {
+        guard wireMessage.messageID != 0 else { return nil }
+        if [401, 402, 403, 404, 405, 406].contains(wireMessage.content.type) {
+            return nil // transient call signaling never persists (see ReceiveMessageHandler)
+        }
+        guard var content = try? MessageContentCodec.decode(wireMessage.content) else { return nil }
         if case .groupNotification(let type, let operatorUid, let memberUids, let value) = content, operatorUid.isEmpty {
             content = .groupNotification(type: type, operatorUid: wireMessage.fromUser, memberUids: memberUids, value: value)
         }
@@ -625,32 +671,27 @@ public final class MessagingService {
         var receivedStatus: MessageStatus = .read
         if case .voice = content { receivedStatus = .played }
 
-        do {
-            // History rows never reconcile with an in-flight local echo (any
-            // message this device sent is already stored and deduped by uid
-            // above), so the server uid doubles as the send-direction
-            // localMessageId surrogate — an old device's localMessageID could
-            // collide with this device's generator under the partial unique
-            // index on (localMessageId) WHERE direction=send.
-            try storage.messages.insert(StoredMessage(
-                localMessageId: direction == .send ? wireMessage.messageID : wireMessage.localMessageID,
-                messageUid: wireMessage.messageID,
-                conversationType: conversationType,
-                target: target,
-                line: Int(wireMessage.conversation.line),
-                from: wireMessage.fromUser,
-                content: content,
-                timestamp: wireMessage.serverTimestamp,
-                status: direction == .send ? .sent : receivedStatus,
-                direction: direction,
-                mentionedType: Int(wireMessage.content.mentionedType),
-                mentionedTargets: wireMessage.content.mentionedTarget,
-                quote: MessageContentCodec.decodeQuote(wireMessage.content)
-            ), db: db)
-            return true
-        } catch {
-            return false // one malformed row shouldn't abort the rest of the batch
-        }
+        // History rows never reconcile with an in-flight local echo (any
+        // message this device sent is already stored and deduped by uid
+        // above), so the server uid doubles as the send-direction
+        // localMessageId surrogate — an old device's localMessageID could
+        // collide with this device's generator under the partial unique
+        // index on (localMessageId) WHERE direction=send.
+        return StoredMessage(
+            localMessageId: direction == .send ? wireMessage.messageID : wireMessage.localMessageID,
+            messageUid: wireMessage.messageID,
+            conversationType: conversationType,
+            target: target,
+            line: Int(wireMessage.conversation.line),
+            from: wireMessage.fromUser,
+            content: content,
+            timestamp: wireMessage.serverTimestamp,
+            status: direction == .send ? .sent : receivedStatus,
+            direction: direction,
+            mentionedType: Int(wireMessage.content.mentionedType),
+            mentionedTargets: wireMessage.content.mentionedTarget,
+            quote: MessageContentCodec.decodeQuote(wireMessage.content)
+        )
     }
 
     private func pullMessages(from beforeHead: Int64, type: Int32) {

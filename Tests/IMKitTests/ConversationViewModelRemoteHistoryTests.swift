@@ -29,6 +29,15 @@ private final class FakeRemoteHistoryFetching: RemoteHistoryFetching {
             completion(0)
         }
     }
+
+    private(set) var fetchCalls: [Int64] = []
+    /// 测试设置：按 uid 返回的服务端消息；没有时回调 nil
+    var remoteMessages: [Int64: StoredMessage] = [:]
+
+    func fetchRemoteMessage(conversationType: ConversationType, target: String, line: Int, messageUid: Int64, completion: @escaping (StoredMessage?) -> Void) {
+        fetchCalls.append(messageUid)
+        completion(remoteMessages[messageUid])
+    }
 }
 
 /// Covers `ConversationViewModel.loadMoreHistory` — the pull-to-refresh
@@ -250,5 +259,57 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
 
         XCTAssertEqual(remote.gapCalls.map(\.beforeUid), [Int64.max])
         withExtendedLifetime(opened) {}
+    }
+
+    // MARK: - 引用的原消息不在本地
+
+    func test_loadQuotedOriginal_fetchesFromServerWithoutPersisting() throws {
+        remote.remoteMessages[900] = StoredMessage(localMessageId: 900, messageUid: 900, conversationType: .single, target: "them", from: "them", content: .video(thumbnail: nil, remoteURL: "https://x/v.mp4", localPath: nil, duration: 12), timestamp: 10, status: .read, direction: .receive)
+        let quote = QuoteInfo(messageUid: 900, userId: "them", userDisplayName: "t", digest: "[视频]", contentType: 6)
+        XCTAssertNil(viewModel.quotedRow(quote))
+
+        var loaded: StoredMessageRow?
+        viewModel.loadQuotedOriginal(quote) { loaded = $0 }
+
+        XCTAssertEqual(remote.fetchCalls, [900])
+        XCTAssertEqual(loaded?.imageRemoteURL, "https://x/v.mp4")
+        XCTAssertEqual(loaded?.videoDuration, 12)
+        // 取回的只放内存：不入库，也不能「定位到聊天位置」
+        XCTAssertNil(try storage.messages.message(uid: 900))
+        XCTAssertFalse(viewModel.canLocateQuoted(quote))
+        // 再次点击直接用缓存
+        viewModel.loadQuotedOriginal(quote) { _ in }
+        XCTAssertEqual(remote.fetchCalls, [900])
+    }
+
+    func test_loadQuotedOriginal_localOriginalSkipsServer() throws {
+        try insertMessage(uid: 7, text: "hi", timestamp: 70)
+        var loaded: StoredMessageRow?
+        viewModel.loadQuotedOriginal(QuoteInfo(messageUid: 7, userId: "them", userDisplayName: "t", digest: "hi", contentType: 1)) { loaded = $0 }
+        XCTAssertEqual(loaded?.text, "hi")
+        XCTAssertTrue(remote.fetchCalls.isEmpty)
+    }
+
+    func test_loadQuotedOriginal_otherConversationIsIgnored() throws {
+        remote.remoteMessages[901] = StoredMessage(localMessageId: 901, messageUid: 901, conversationType: .single, target: "someoneElse", from: "someoneElse", content: .text("x"), timestamp: 10, status: .read, direction: .receive)
+        let quote = QuoteInfo(messageUid: 901, userId: "someoneElse", userDisplayName: "s", digest: "x", contentType: 1)
+        var called = false
+        viewModel.loadQuotedOriginal(quote) { row in called = true; XCTAssertNil(row) }
+        XCTAssertTrue(called)
+        // 取不到的不再请求
+        viewModel.loadQuotedOriginal(quote) { _ in }
+        XCTAssertEqual(remote.fetchCalls, [901])
+    }
+
+    func test_quote_worksForPulledDownHistory() throws {
+        for i in 0..<6 { try insertMessage(uid: Int64(i + 1), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+        viewModel.loadMoreHistory {}
+
+        let oldest = viewModel.rows.compactMap { row -> StoredMessageRow? in
+            if case .message(let m) = row { return m } else { return nil }
+        }.first
+        XCTAssertEqual(oldest?.text, "msg0")
+        XCTAssertEqual(viewModel.quote(forStorageId: oldest!.storageId)?.messageUid, 1)
     }
 }

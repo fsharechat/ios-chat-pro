@@ -294,9 +294,17 @@ final class ConversationViewController: UIViewController {
                 cell.configure(with: message, displayMode: expanded ? .fullText(showCollapse: true) : .folded)
                 cell.onRetryTapped = { [weak self] in self?.viewModel.retry(row: row) }
                 // 引用的原消息是图片 / 视频且在本地时显示缩略图；点引用块按原消息类型打开
-                if let quote = message.quote, let original = self?.viewModel.quotedRow(quote) {
-                    cell.setQuoteThumbnail(Self.isQuoteThumbnailSource(original) ? original.imageThumbnail : nil,
-                                           isVideo: original.videoDuration != nil)
+                if let quote = message.quote {
+                    if let original = self?.viewModel.quotedRow(quote) {
+                        cell.setQuoteThumbnail(Self.isQuoteThumbnailSource(original) ? original.imageThumbnail : nil,
+                                               isVideo: original.videoDuration != nil)
+                    } else if Self.quoteHasThumbnail(quote) {
+                        // 原消息不在本地：向服务端取回后刷新这一行显示缩略图
+                        self?.viewModel.loadQuotedOriginal(quote) { [weak self] original in
+                            guard original != nil else { return }
+                            self?.reloadRow(row)
+                        }
+                    }
                 }
                 cell.onQuoteTapped = { [weak self] quote in
                     self?.showQuotedContent(quote)
@@ -446,22 +454,46 @@ final class ConversationViewController: UIViewController {
 
     /// 点引用块，按原消息类型打开：图片进画廊、视频播放、语音播放、文件预览（没下载先下载）、
     /// 位置看地图，文字进全文页（可「定位到聊天位置」）。原消息不在本地时全文页显示摘要
+    /// 引用的原消息是图片或视频：引用块要显示缩略图
+    private static func quoteHasThumbnail(_ quote: QuoteInfo) -> Bool {
+        quote.contentType == MessageContentType.image.rawValue || quote.contentType == MessageContentType.video.rawValue
+    }
+
+    /// 原消息不在本地时先向服务端取回再打开；文字消息只看摘要，不必取
     private func showQuotedContent(_ quote: QuoteInfo) {
-        guard let original = viewModel.quotedRow(quote) else {
-            showQuotedText(quote)
+        if let original = viewModel.quotedRow(quote) {
+            openQuotedOriginal(original, quote: quote)
             return
         }
+        guard quote.contentType != MessageContentType.text.rawValue else { showQuotedText(quote); return }
+        viewModel.loadQuotedOriginal(quote) { [weak self] original in
+            guard let self else { return }
+            if let original {
+                self.openQuotedOriginal(original, quote: quote)
+            } else {
+                self.showQuotedText(quote)
+            }
+        }
+    }
+
+    private func openQuotedOriginal(_ original: StoredMessageRow, quote: QuoteInfo) {
         if original.text?.hasPrefix("[语音]") == true {
             viewModel.markPlayed(row: original)
             playVoice(urlString: original.imageRemoteURL, cell: visibleCell(of: original) as? VoiceMessageCell)
         } else if original.fileName != nil {
-            handleFileTap(message: original)
+            // 文件：跳到聊天里的原消息，在那里下载 / 打开；原消息不在本机（从服务器临时取回的）
+            // 定位不到，才直接下载打开
+            if viewModel.canLocateQuoted(quote) {
+                locateMessage(messageUid: quote.messageUid)
+            } else {
+                handleFileTap(message: original, openWhenDownloaded: true)
+            }
         } else if let lat = original.locationLat, let lng = original.locationLng {
             presentLocationPreview(lat: lat, lng: lng, title: original.text ?? "位置")
         } else if original.videoDuration != nil {
             presentVideoPlayer(urlString: original.imageRemoteURL)
         } else if Self.isImageMessage(original) {
-            if viewModel.isLoaded(storageId: original.storageId) {
+            if original.storageId >= 0, viewModel.isLoaded(storageId: original.storageId) {
                 presentImageGallery(from: .message(original))
             } else {
                 let item = GalleryItem(thumbnail: original.imageThumbnail, remoteURL: original.imageRemoteURL)
@@ -1392,17 +1424,24 @@ extension ConversationViewController: UIDocumentPickerDelegate {
 extension ConversationViewController: QLPreviewControllerDataSource {
     /// 未下载 → 起下载并实时刷新进度；下载中 → 忽略；已下载 → QuickLook
     /// 预览（自带分享按钮，可存到「文件」或转发其他 App）。
-    private func handleFileTap(message: StoredMessageRow) {
+    /// `openWhenDownloaded`：从引用块点开时，列表里可能没有这条文件消息的 cell 显示进度，
+    /// 下载时提示一下，下完直接打开预览
+    private func handleFileTap(message: StoredMessageRow, openWhenDownloaded: Bool = false) {
         switch fileDownloadManager.state(for: message) {
         case .downloading:
+            if openWhenDownloaded { showToast("文件下载中…") }
             return
         case .downloaded(let url):
             presentFilePreview(url: url)
         case .notDownloaded:
+            if openWhenDownloaded { showToast("文件下载中…") }
             fileDownloadManager.download(row: message) { [weak self] _ in
                 self?.refreshFileCell(for: message)
             } completion: { [weak self] result in
                 self?.refreshFileCell(for: message)
+                if openWhenDownloaded, case .success(let url) = result {
+                    self?.presentFilePreview(url: url)
+                }
                 if case .failure = result {
                     let alert = AppDialog(title: "下载失败", message: "文件下载失败，请稍后重试")
                     alert.addAction(title: "好", style: .default)

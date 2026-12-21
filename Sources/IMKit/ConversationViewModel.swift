@@ -39,6 +39,12 @@ public final class ConversationViewModel {
     /// Set once the server confirms there's nothing older than what's
     /// stored locally — stops `loadMoreHistory` from re-asking every pull.
     private var remoteHistoryExhausted = false
+    /// 从服务端临时取回的被引用原消息（不落库），按 messageUid 存
+    private var remoteQuotedOriginals: [Int64: StoredMessage] = [:]
+    /// 服务端也取不到（已删、不在本会话）的被引用原消息，不再请求
+    private var missingQuotedUids: Set<Int64> = []
+    /// 在途的被引用原消息请求，按 messageUid 存等待回调
+    private var quotedOriginalWaiters: [Int64: [(StoredMessageRow?) -> Void]] = [:]
     private let target: String
     private let conversationType: ConversationType
     private let line: Int
@@ -507,7 +513,7 @@ public final class ConversationViewModel {
 
     /// 他人语音置为已播放（播放或点「转文字」时调用），GRDB 观察会刷新气泡
     public func markPlayed(row: StoredMessageRow) {
-        guard !row.isOutgoing, row.status != .played else { return }
+        guard !row.isOutgoing, row.status != .played, row.storageId >= 0 else { return }
         try? storage.messages.markPlayed(id: row.storageId)
     }
 
@@ -767,7 +773,9 @@ public final class ConversationViewModel {
     /// 长按菜单「引用」：为这条消息生成引用快照。不能引用（通知、通话记录、
     /// 发送中/失败、还没拿到 messageUid）时返回 nil，菜单据此决定是否显示「引用」
     public func quote(forStorageId storageId: Int64) -> QuoteInfo? {
-        guard let message = lastMessages.first(where: { $0.id == storageId }) else { return nil }
+        // 下拉加载的历史在 olderMessages 里，也要能引用
+        guard let message = lastMessages.first(where: { $0.id == storageId })
+                ?? olderMessages.first(where: { $0.id == storageId }) else { return nil }
         // 不用 resolveDisplayName：它把自己显示成「您」，引用里要存真实名字给对方看
         let name = userCache[message.from]?.preferredName ?? message.from
         return QuoteInfo.from(message, userDisplayName: name)
@@ -783,13 +791,39 @@ public final class ConversationViewModel {
         return quote.digest
     }
 
-    /// 被引用的原消息：本地库里有、属于当前会话、且没被撤回时返回
+    /// 被引用的原消息：本地库里有（或已从服务端取回）、属于当前会话、且没被撤回时返回
     private func quotedOriginal(_ quote: QuoteInfo) -> StoredMessage? {
-        guard quote.messageUid != 0,
-              let message = try? storage.messages.message(uid: quote.messageUid),
-              message.conversationType == conversationType, message.target == target, message.line == line,
-              message.contentType != .recalled else { return nil }
+        guard quote.messageUid != 0 else { return nil }
+        let message = (try? storage.messages.message(uid: quote.messageUid)) ?? remoteQuotedOriginals[quote.messageUid]
+        guard let message, belongsToConversation(message), message.contentType != .recalled else { return nil }
         return message
+    }
+
+    private func belongsToConversation(_ message: StoredMessage) -> Bool {
+        message.conversationType == conversationType && message.target == target && message.line == line
+    }
+
+    /// 原消息不在本地时向服务端取一条（只放内存不落库，避免在本地历史里留空洞），
+    /// 取到后回调它的行；本地已有时直接回调。同一条只在途请求一次，取不到的不再重试
+    public func loadQuotedOriginal(_ quote: QuoteInfo, completion: @escaping (StoredMessageRow?) -> Void) {
+        if let row = quotedRow(quote) { completion(row); return }
+        let uid = quote.messageUid
+        guard uid != 0, let remoteHistory, !missingQuotedUids.contains(uid) else { completion(nil); return }
+        quotedOriginalWaiters[uid, default: []].append(completion)
+        guard quotedOriginalWaiters[uid]?.count == 1 else { return }
+        remoteHistory.fetchRemoteMessage(
+            conversationType: conversationType, target: target, line: line, messageUid: uid
+        ) { [weak self] message in
+            guard let self else { return }
+            if let message, self.belongsToConversation(message) {
+                self.remoteQuotedOriginals[uid] = message
+            } else if message != nil {
+                self.missingQuotedUids.insert(uid)
+            }
+            // 请求失败（message 为 nil）不记为取不到，下次点击还能重试
+            let row = self.quotedRow(quote)
+            for waiter in self.quotedOriginalWaiters.removeValue(forKey: uid) ?? [] { waiter(row) }
+        }
     }
 
     /// 被引用的原消息转成行（缩略图、媒体地址、文件名等），本地没有时为 nil
@@ -803,9 +837,11 @@ public final class ConversationViewModel {
         rows.contains { if case .message(let m) = $0 { return m.storageId == storageId }; return false }
     }
 
-    /// 全文页是否显示「定位到聊天位置」：原消息在本地才能定位
+    /// 全文页是否显示「定位到聊天位置」：原消息在本地库里才能定位（从服务端临时取回的不算）
     public func canLocateQuoted(_ quote: QuoteInfo) -> Bool {
-        quotedOriginal(quote) != nil
+        guard quote.messageUid != 0,
+              let message = try? storage.messages.message(uid: quote.messageUid) else { return false }
+        return belongsToConversation(message) && message.contentType != .recalled
     }
 
     /// 定位到被引用的原消息：不在已加载的列表里时，往前逐页读本地消息直到读到它。

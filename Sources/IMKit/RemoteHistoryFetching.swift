@@ -31,6 +31,16 @@ public protocol RemoteHistoryFetching: AnyObject {
         count: Int,
         completion: @escaping (Int?) -> Void
     )
+
+    /// 向服务端取一条指定 uid 的消息，只给调用方看、不落库（引用的原消息不在本地时用）。
+    /// 取不到或失败时回调 nil。
+    func fetchRemoteMessage(
+        conversationType: ConversationType,
+        target: String,
+        line: Int,
+        messageUid: Int64,
+        completion: @escaping (StoredMessage?) -> Void
+    )
 }
 
 extension MessagingService: RemoteHistoryFetching {}
