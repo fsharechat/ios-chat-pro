@@ -432,3 +432,27 @@ final class MessageContentCodecTests: XCTestCase {
         XCTAssertEqual(decoded, original)
     }
 }
+
+final class MessageContentCodecQuoteTests: XCTestCase {
+    private let quote = QuoteInfo(messageUid: 1234567890123456789, userId: "u1", userDisplayName: "张三", digest: "原文", contentType: 1)
+
+    func test_encodeText_withQuote_writesQuoteJsonToContent() {
+        let wire = MessageContentCodec.encode(.text("回复"), quote: quote)
+
+        XCTAssertEqual(wire.searchableContent, "回复")
+        XCTAssertEqual(QuoteInfo.parse(wire.content), quote)
+        XCTAssertEqual(MessageContentCodec.decodeQuote(wire), quote)
+    }
+
+    func test_encodeNonText_ignoresQuote() {
+        let wire = MessageContentCodec.encode(.image(thumbnail: nil, remoteURL: "http://x", localPath: nil), quote: quote)
+        XCTAssertFalse(wire.hasContent)
+        XCTAssertNil(MessageContentCodec.decodeQuote(wire))
+    }
+
+    func test_decodeQuote_onlyForTextMessages() {
+        var voice = MessageContentCodec.encode(.voice(remoteURL: nil, localPath: nil, duration: 3))
+        voice.content = quote.encoded
+        XCTAssertNil(MessageContentCodec.decodeQuote(voice))
+    }
+}

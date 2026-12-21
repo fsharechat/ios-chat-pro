@@ -8,6 +8,7 @@ import AVFoundation
 import AVKit
 import Combine
 import IMKit
+import IMStorage
 
 final class ConversationViewController: UIViewController {
     private let row: ConversationRow
@@ -292,6 +293,10 @@ final class ConversationViewController: UIViewController {
                 let expanded = self?.expandedMessageIds.contains(message.storageId) ?? false
                 cell.configure(with: message, displayMode: expanded ? .fullText(showCollapse: true) : .folded)
                 cell.onRetryTapped = { [weak self] in self?.viewModel.retry(row: row) }
+                // 点引用块：进入全文页查看被引用的内容（原消息在本地时是全文，否则是摘要）
+                cell.onQuoteTapped = { [weak self] quote in
+                    self?.showQuotedContent(quote)
+                }
                 cell.onExpandTapped = { [weak self] in
                     guard let self else { return }
                     if expanded {
@@ -428,6 +433,62 @@ final class ConversationViewController: UIViewController {
 
     /// 展开/收起切换时就地重建单行:行值本身没变(展开态存在 VC 而非行里),
     /// diffable 不会自己刷新,需要显式 reload。
+    // MARK: - 引用
+
+    /// 点引用块：进入全文页查看被引用的内容；原消息在本地时显示「定位到聊天位置」
+    private func showQuotedContent(_ quote: QuoteInfo) {
+        let preview = TextPreviewViewController(text: viewModel.quotedFullText(quote))
+        if viewModel.canLocateQuoted(quote) {
+            preview.onLocate = { [weak self] in self?.returnAndLocate(messageUid: quote.messageUid) }
+        }
+        navigationController?.pushViewController(preview, animated: true)
+    }
+
+    /// 从全文页返回会话，等返回动画结束再定位，避免列表在转场中滚动
+    private func returnAndLocate(messageUid: Int64) {
+        guard let navigationController else { return }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in self?.locateMessage(messageUid: messageUid) }
+        navigationController.popToViewController(self, animated: true)
+        CATransaction.commit()
+    }
+
+    /// 滚到原消息并闪一下高亮。原消息不在已加载的列表里时，先让 ViewModel 往前读到它；
+    /// 读进来的行经 `$rows` 异步下发，所以滚动放到下一轮主队列
+    private func locateMessage(messageUid: Int64) {
+        guard viewModel.loadUntilLoaded(messageUid: messageUid) else {
+            showToast("原消息已不在本地")
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self,
+                  let index = self.dataSource.snapshot().itemIdentifiers.firstIndex(where: {
+                      if case .message(let m) = $0 { return m.messageUid == messageUid }
+                      return false
+                  }) else { return }
+            let indexPath = IndexPath(row: index, section: 0)
+            self.tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
+            self.tableView.layoutIfNeeded()
+            // 自适应行高在滚动后才排版，再对一次位置
+            self.tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
+            self.flashHighlight(at: indexPath)
+        }
+    }
+
+    private func flashHighlight(at indexPath: IndexPath) {
+        guard let cell = tableView.cellForRow(at: indexPath) else { return }
+        let overlay = UIView(frame: cell.contentView.bounds)
+        overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        overlay.backgroundColor = Theme.accent.withAlphaComponent(0.18)
+        overlay.isUserInteractionEnabled = false
+        cell.contentView.insertSubview(overlay, at: 0)
+        UIView.animate(withDuration: 0.4, delay: 1.0, options: [.allowUserInteraction]) {
+            overlay.alpha = 0
+        } completion: { _ in
+            overlay.removeFromSuperview()
+        }
+    }
+
     private func reloadRow(_ row: ChatMessageRow) {
         var snapshot = dataSource.snapshot()
         guard snapshot.itemIdentifiers.contains(row) else { return }
@@ -663,8 +724,8 @@ final class ConversationViewController: UIViewController {
     }
 
     private func bindInputBar() {
-        inputBar.onSendText = { [weak self] text, mentionedType, mentionedTargets in
-            self?.viewModel.sendText(text, mentionedType: Int(mentionedType), mentionedTargets: mentionedTargets)
+        inputBar.onSendText = { [weak self] text, mentionedType, mentionedTargets, quote in
+            self?.viewModel.sendText(text, mentionedType: Int(mentionedType), mentionedTargets: mentionedTargets, quote: quote)
         }
         inputBar.onPickImage = { [weak self] in self?.presentImagePicker() }
         inputBar.onCamera = { [weak self] in self?.presentCamera() }
@@ -1061,6 +1122,13 @@ final class ConversationViewController: UIViewController {
     private func buildMenuItems(for message: StoredMessageRow, selectionCell: TextMessageCell? = nil) -> [PlusMenuView.Item] {
         var items: [PlusMenuView.Item] = []
 
+        // 引用排在第一个；发送中/失败、通话记录等不能引用的消息不显示
+        if let quote = viewModel.quote(forStorageId: message.storageId) {
+            items.append(.init(symbolName: "quote.bubble", title: "引用") { [weak self] in
+                self?.inputBar.setQuote(quote)
+            })
+        }
+
         // 转文字 / 隐藏文字 — 语音消息
         if message.voiceDuration != nil, let engine = viewModel.transcripts {
             let entry = engine.entry(for: message.messageUid)
@@ -1088,13 +1156,6 @@ final class ConversationViewController: UIViewController {
             self?.handleForward(message: message)
         })
 
-        // Recall
-        if viewModel.canRecall(row: message) {
-            items.append(.init(symbolName: "arrow.uturn.backward", title: "撤回") { [weak self] in
-                self?.handleRecall(message: message)
-            })
-        }
-
         // Save image — image messages only (has thumbnail, no video/voice/file)
         if message.imageThumbnail != nil,
            message.videoDuration == nil,
@@ -1109,6 +1170,13 @@ final class ConversationViewController: UIViewController {
         if message.videoDuration != nil {
             items.append(.init(symbolName: "square.and.arrow.down", title: "保存视频") { [weak self] in
                 self?.saveMedia(urlString: message.imageRemoteURL, isVideo: true)
+            })
+        }
+
+        // 撤回紧挨在删除上面
+        if viewModel.canRecall(row: message) {
+            items.append(.init(symbolName: "arrow.uturn.backward", title: "撤回") { [weak self] in
+                self?.handleRecall(message: message)
             })
         }
 

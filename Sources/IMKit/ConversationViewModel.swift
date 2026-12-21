@@ -183,8 +183,8 @@ public final class ConversationViewModel {
     /// Failure (e.g. serialization, or no `messageSending` configured) is
     /// silently dropped — accepted Phase-1 gap, no logging facility yet,
     /// same as `ContactSyncService`/`FriendSyncHandler` elsewhere.
-    public func sendText(_ text: String, mentionedType: Int = 0, mentionedTargets: [String] = []) {
-        try? messageSending?.sendText(to: target, conversationType: conversationType, line: line, text: text, mentionedType: Int32(mentionedType), mentionedTargets: mentionedTargets)
+    public func sendText(_ text: String, mentionedType: Int = 0, mentionedTargets: [String] = [], quote: QuoteInfo? = nil) {
+        try? messageSending?.sendText(to: target, conversationType: conversationType, line: line, text: text, mentionedType: Int32(mentionedType), mentionedTargets: mentionedTargets, quote: quote)
     }
 
     public func sendImage(fullImageData: Data, thumbnail: Data) {
@@ -420,7 +420,7 @@ public final class ConversationViewModel {
     /// Returns how many rows were prepended (0 when nothing older exists
     /// locally, or nothing is loaded yet to page before).
     @discardableResult
-    private func loadMoreLocalPage() -> Int {
+    private func loadMoreLocalPage(publish: Bool = true) -> Int {
         guard canLoadMore, let oldest = (olderRows.first ?? liveRows.first),
               let oldestTimestamp = oldest.timestamp, let oldestId = oldest.storageId else { return 0 }
         let older = (try? storage.messages.olderMessages(
@@ -434,7 +434,7 @@ public final class ConversationViewModel {
         guard !visible.isEmpty else { return 0 }
         olderMessages.insert(contentsOf: visible, at: 0)
         olderRows = makeRows(olderMessages)
-        publishRows()
+        if publish { publishRows() }
         return visible.count
     }
 
@@ -531,11 +531,11 @@ public final class ConversationViewModel {
         } else if let url = row.imageRemoteURL {
             try? messageSending?.sendImage(to: t, conversationType: ct, line: l, thumbnail: row.imageThumbnail, remoteURL: url)
         } else if let text = row.text {
-            try? messageSending?.sendText(to: t, conversationType: ct, line: l, text: text, mentionedType: 0, mentionedTargets: [])
+            try? messageSending?.sendText(to: t, conversationType: ct, line: l, text: text, mentionedType: 0, mentionedTargets: [], quote: nil)
         }
 
         if let note, !note.isEmpty {
-            try? messageSending?.sendText(to: t, conversationType: ct, line: l, text: note, mentionedType: 0, mentionedTargets: [])
+            try? messageSending?.sendText(to: t, conversationType: ct, line: l, text: note, mentionedType: 0, mentionedTargets: [], quote: nil)
         }
     }
 
@@ -757,8 +757,69 @@ public final class ConversationViewModel {
             fileSize: fileSize,
             fileName: fileName,
             locationLat: locationLat,
-            locationLng: locationLng
+            locationLng: locationLng,
+            quote: message.quote
         )
+    }
+
+    // MARK: - 引用
+
+    /// 长按菜单「引用」：为这条消息生成引用快照。不能引用（通知、通话记录、
+    /// 发送中/失败、还没拿到 messageUid）时返回 nil，菜单据此决定是否显示「引用」
+    public func quote(forStorageId storageId: Int64) -> QuoteInfo? {
+        guard let message = lastMessages.first(where: { $0.id == storageId }) else { return nil }
+        // 不用 resolveDisplayName：它把自己显示成「您」，引用里要存真实名字给对方看
+        let name = userCache[message.from]?.preferredName ?? message.from
+        return QuoteInfo.from(message, userDisplayName: name)
+    }
+
+    /// 点引用块查看的内容：原消息还在本地且是文本时给全文（引用摘要最多 100 字），
+    /// 否则给引用时存下的摘要
+    public func quotedFullText(_ quote: QuoteInfo) -> String {
+        if let original = quotedOriginal(quote),
+           case .text(let text) = original.content, !text.isEmpty {
+            return text
+        }
+        return quote.digest
+    }
+
+    /// 被引用的原消息：本地库里有、属于当前会话、且没被撤回时返回
+    private func quotedOriginal(_ quote: QuoteInfo) -> StoredMessage? {
+        guard quote.messageUid != 0,
+              let message = try? storage.messages.message(uid: quote.messageUid),
+              message.conversationType == conversationType, message.target == target, message.line == line,
+              message.contentType != .recalled else { return nil }
+        return message
+    }
+
+    /// 全文页是否显示「定位到聊天位置」：原消息在本地才能定位
+    public func canLocateQuoted(_ quote: QuoteInfo) -> Bool {
+        quotedOriginal(quote) != nil
+    }
+
+    /// 定位到被引用的原消息：不在已加载的列表里时，往前逐页读本地消息直到读到它。
+    /// 返回 false 表示定位不到（本地没有，或被断层挡住）。读进来的行经 `rows` 发布，
+    /// 由会话页滚过去
+    @discardableResult
+    public func loadUntilLoaded(messageUid: Int64) -> Bool {
+        guard messageUid != 0 else { return false }
+        func isLoaded() -> Bool {
+            lastMessages.contains { $0.messageUid == messageUid }
+                || olderMessages.contains { $0.messageUid == messageUid }
+        }
+        if isLoaded() { return true }
+        guard let original = try? storage.messages.message(uid: messageUid),
+              original.conversationType == conversationType, original.target == target, original.line == line
+        else { return false }
+        // 本地分页每页 pageSize 条，原消息越早要读的页越多；读到它、读完或被断层挡住为止
+        var loadedAny = false
+        while !isLoaded() {
+            if loadMoreLocalPage(publish: false) == 0 { break }
+            loadedAny = true
+        }
+        // 逐页读完再统一刷新一次列表，避免原消息很早时连刷很多次
+        if loadedAny { publishRows() }
+        return isLoaded()
     }
 
     /// `uid == currentUserId` renders as "您" — matches every Android

@@ -244,8 +244,8 @@ public final class MessagingService {
         pullMessages(from: localHead, type: 0)
     }
 
-    public func sendText(to target: String, conversationType: ConversationType = .single, line: Int = 0, text: String, mentionedType: Int32 = 0, mentionedTargets: [String] = []) throws {
-        try send(to: target, conversationType: conversationType, line: line, content: .text(text), mentionedType: mentionedType, mentionedTargets: mentionedTargets)
+    public func sendText(to target: String, conversationType: ConversationType = .single, line: Int = 0, text: String, mentionedType: Int32 = 0, mentionedTargets: [String] = [], quote: QuoteInfo? = nil) throws {
+        try send(to: target, conversationType: conversationType, line: line, content: .text(text), mentionedType: mentionedType, mentionedTargets: mentionedTargets, quote: quote)
     }
 
     public func sendImage(to target: String, conversationType: ConversationType = .single, line: Int = 0, thumbnail: Data?, remoteURL: String) throws {
@@ -333,7 +333,7 @@ public final class MessagingService {
         imClient.sendFrame(signal: .publish, subSignal: .ms, body: body)
     }
 
-    private func send(to target: String, conversationType: ConversationType, line: Int, content: MessageContent, mentionedType: Int32, mentionedTargets: [String]) throws {
+    private func send(to target: String, conversationType: ConversationType, line: Int, content: MessageContent, mentionedType: Int32, mentionedTargets: [String], quote: QuoteInfo? = nil) throws {
         let localMessageId = idGenerator.next()
         let timestamp = nowMillis()
 
@@ -348,7 +348,8 @@ public final class MessagingService {
             status: .sending,
             direction: .send,
             mentionedType: Int(mentionedType),
-            mentionedTargets: mentionedTargets
+            mentionedTargets: mentionedTargets,
+            quote: quote
         ))
         try storage.conversations.recordIncomingMessage(
             conversationType: conversationType, target: target, line: line,
@@ -360,7 +361,7 @@ public final class MessagingService {
         // `.sending` with no conversation update — the same accepted-for-
         // Phase-1 gap documented in `ReceiveMessageHandler.persist`.
 
-        try sendWireMessage(localMessageId: echo.localMessageId, conversationType: conversationType, target: target, line: line, content: content, mentionedType: mentionedType, mentionedTargets: mentionedTargets)
+        try sendWireMessage(localMessageId: echo.localMessageId, conversationType: conversationType, target: target, line: line, content: content, mentionedType: mentionedType, mentionedTargets: mentionedTargets, quote: quote)
     }
 
     public func recall(
@@ -421,16 +422,16 @@ public final class MessagingService {
     public func resend(localMessageId: Int64) throws {
         guard let message = try storage.messages.message(localMessageId: localMessageId), message.status == .sendFailure else { return }
         try storage.messages.updateStatus(localMessageId: localMessageId, status: .sending)
-        try sendWireMessage(localMessageId: localMessageId, conversationType: message.conversationType, target: message.target, line: message.line, content: message.content, mentionedType: Int32(message.mentionedType), mentionedTargets: message.mentionedTargets)
+        try sendWireMessage(localMessageId: localMessageId, conversationType: message.conversationType, target: message.target, line: message.line, content: message.content, mentionedType: Int32(message.mentionedType), mentionedTargets: message.mentionedTargets, quote: message.quote)
     }
 
-    private func sendWireMessage(localMessageId: Int64, conversationType: ConversationType, target: String, line: Int, content: MessageContent, mentionedType: Int32, mentionedTargets: [String]) throws {
+    private func sendWireMessage(localMessageId: Int64, conversationType: ConversationType, target: String, line: Int, content: MessageContent, mentionedType: Int32, mentionedTargets: [String], quote: QuoteInfo? = nil) throws {
         var wireMessage = Im_Message()
         wireMessage.conversation.type = Int32(conversationType.rawValue)
         wireMessage.conversation.target = target
         wireMessage.conversation.line = Int32(line)
         wireMessage.fromUser = imClient.userId
-        wireMessage.content = MessageContentCodec.encode(content, mentionedType: mentionedType, mentionedTargets: mentionedTargets)
+        wireMessage.content = MessageContentCodec.encode(content, mentionedType: mentionedType, mentionedTargets: mentionedTargets, quote: quote)
         wireMessage.localMessageID = localMessageId
 
         let body = try wireMessage.serializedData()
@@ -643,7 +644,8 @@ public final class MessagingService {
                 status: direction == .send ? .sent : receivedStatus,
                 direction: direction,
                 mentionedType: Int(wireMessage.content.mentionedType),
-                mentionedTargets: wireMessage.content.mentionedTarget
+                mentionedTargets: wireMessage.content.mentionedTarget,
+                quote: MessageContentCodec.decodeQuote(wireMessage.content)
             ), db: db)
             return true
         } catch {

@@ -207,6 +207,12 @@ public final class IMDatabase {
                 t.add(column: "email", .text)
             }
         }
+        migrator.registerMigration("v14_addMessageQuote") { db in
+            // 文本消息带的引用（wire content 里的 JSON），见 `QuoteInfo`
+            try db.alter(table: "message") { t in
+                t.add(column: "quoteRaw", .text)
+            }
+        }
         return migrator
     }
 }

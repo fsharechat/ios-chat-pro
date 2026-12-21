@@ -10,8 +10,8 @@ public protocol MessageSending: AnyObject {
     /// them on `mentionedType`/`mentionedTargets` — Swift protocol
     /// conformance checking matches on the exact declared signature, not
     /// on the conforming type's own defaults, so every caller through this
-    /// protocol must pass all six arguments explicitly.
-    func sendText(to target: String, conversationType: ConversationType, line: Int, text: String, mentionedType: Int32, mentionedTargets: [String]) throws
+    /// protocol must pass all arguments explicitly.
+    func sendText(to target: String, conversationType: ConversationType, line: Int, text: String, mentionedType: Int32, mentionedTargets: [String], quote: QuoteInfo?) throws
     func sendImage(to target: String, conversationType: ConversationType, line: Int, thumbnail: Data?, remoteURL: String) throws
     func sendVoice(to target: String, conversationType: ConversationType, line: Int, remoteURL: String, duration: Int) throws
     func sendFile(to target: String, conversationType: ConversationType, line: Int, name: String, size: Int, remoteURL: String) throws

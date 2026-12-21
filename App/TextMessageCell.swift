@@ -1,6 +1,7 @@
 // App/TextMessageCell.swift
 import UIKit
 import IMKit
+import IMStorage
 
 final class TextMessageCell: UITableViewCell {
     static let reuseIdentifier = "TextMessageCell"
@@ -14,9 +15,13 @@ final class TextMessageCell: UITableViewCell {
     private let rowStack = UIStackView()
     private let spacer = UIView()
     private let expandButton = UIButton(type: .system)
+    /// 引用块：文本消息带引用时显示在气泡下方，点击查看被引用的完整内容
+    private let quoteView = UIView()
+    private let quoteLabel = UILabel()
 
     var onRetryTapped: (() -> Void)?
     var onExpandTapped: (() -> Void)?
+    var onQuoteTapped: ((QuoteInfo) -> Void)?
     /// 群聊里长按对方头像 → 会话页在输入框插入 @；自己发的消息不绑定。
     var onAvatarLongPressed: (() -> Void)?
     /// 消息里的链接被点击。`messageTextLabel` 是 UILabel，`.link` 属性本身不会
@@ -56,6 +61,7 @@ final class TextMessageCell: UITableViewCell {
         onSelectionCleared = nil
         onRetryTapped = nil
         onExpandTapped = nil
+        onQuoteTapped = nil
         onAvatarLongPressed = nil
         onLinkTapped = nil
         setWaitingCursorBlink(false)
@@ -121,6 +127,26 @@ final class TextMessageCell: UITableViewCell {
         bubbleColumn.addArrangedSubview(senderNameLabel)
         bubbleColumn.addArrangedSubview(bubbleView)
         bubbleColumn.addArrangedSubview(expandButton)
+
+        quoteView.backgroundColor = Theme.backgroundTertiary
+        quoteView.layer.cornerRadius = 8
+        quoteView.isHidden = true
+        quoteLabel.font = .rounded(ofSize: 13)
+        quoteLabel.textColor = Theme.textSecondary
+        quoteLabel.numberOfLines = 2
+        quoteLabel.lineBreakMode = .byTruncatingTail
+        quoteLabel.translatesAutoresizingMaskIntoConstraints = false
+        quoteView.addSubview(quoteLabel)
+        NSLayoutConstraint.activate([
+            quoteLabel.topAnchor.constraint(equalTo: quoteView.topAnchor, constant: 6),
+            quoteLabel.bottomAnchor.constraint(equalTo: quoteView.bottomAnchor, constant: -6),
+            quoteLabel.leadingAnchor.constraint(equalTo: quoteView.leadingAnchor, constant: 10),
+            quoteLabel.trailingAnchor.constraint(equalTo: quoteView.trailingAnchor, constant: -10),
+        ])
+        quoteView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(quoteTapped)))
+        bubbleColumn.addArrangedSubview(quoteView)
+        bubbleColumn.setCustomSpacing(4, after: bubbleView)
+        bubbleColumn.setCustomSpacing(4, after: expandButton)
 
         rowStack.axis = .horizontal
         // 头像与气泡顶部对齐(微信风格),与 Image/Video cell 一致;多行长
@@ -212,6 +238,14 @@ final class TextMessageCell: UITableViewCell {
             expandButton.setTitle("收起", for: .normal)
             expandButton.isHidden = !(showCollapse && rawText.count > LongTextPreview.characterLimit)
         }
+        if let quote = row.quote {
+            quoteLabel.text = "\(quote.userDisplayName): \(quote.digest)"
+            quoteView.isHidden = false
+        } else {
+            quoteLabel.text = nil
+            quoteView.isHidden = true
+        }
+
         let showsSender = !isOutgoing && row.senderDisplayName != nil
 
         senderNameLabel.isHidden = !showsSender
@@ -309,6 +343,10 @@ final class TextMessageCell: UITableViewCell {
     }
 
     @objc private func expandTapped() { onExpandTapped?() }
+    @objc private func quoteTapped() {
+        guard let quote = lastConfiguredRow?.quote else { return }
+        onQuoteTapped?(quote)
+    }
     @objc private func avatarLongPressed(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began else { return }
         onAvatarLongPressed?()

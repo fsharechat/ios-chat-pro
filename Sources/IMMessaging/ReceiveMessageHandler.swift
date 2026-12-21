@@ -272,7 +272,8 @@ public final class ReceiveMessageHandler: MessageHandler {
                 status: direction == .send ? .sent : incomingStatus,
                 direction: direction,
                 mentionedType: mentionedType,
-                mentionedTargets: mentionedTargets
+                mentionedTargets: mentionedTargets,
+                quote: MessageContentCodec.decodeQuote(wireMessage.content)
             ), db: db)
             let isActiveConversation = activeConversation.map {
                 $0.conversationType == conversationType && $0.target == target && $0.line == line

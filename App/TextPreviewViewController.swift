@@ -7,6 +7,9 @@ import UIKit
 final class TextPreviewViewController: UIViewController {
     private let text: String
     private let textView = UITextView()
+    /// 从引用进入时设置：显示左下角「定位到聊天位置」，点击回到会话并定位到原消息
+    var onLocate: (() -> Void)?
+    private let locateButton = UIButton(type: .system)
 
     init(text: String) {
         self.text = text
@@ -45,7 +48,40 @@ final class TextPreviewViewController: UIViewController {
             textView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             textView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
+        if onLocate != nil { setupLocateButton() }
     }
+
+    /// 微信式「定位到聊天位置 ›」胶囊按钮，悬浮在左下角
+    private func setupLocateButton() {
+        var title = AttributedString("定位到聊天位置")
+        title.font = .rounded(ofSize: 15, weight: .semibold)
+        var config = UIButton.Configuration.filled()
+        config.attributedTitle = title
+        config.image = UIImage(systemName: "chevron.right",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        config.imagePlacement = .trailing
+        config.imagePadding = 6
+        config.baseBackgroundColor = Theme.popupCard
+        config.baseForegroundColor = Theme.textPrimary
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 14)
+        locateButton.configuration = config
+        locateButton.layer.shadowColor = UIColor.black.cgColor
+        locateButton.layer.shadowOpacity = 0.12
+        locateButton.layer.shadowRadius = 8
+        locateButton.layer.shadowOffset = CGSize(width: 0, height: 2)
+        locateButton.addTarget(self, action: #selector(locateTapped), for: .touchUpInside)
+        locateButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(locateButton)
+        NSLayoutConstraint.activate([
+            locateButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+            locateButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24),
+        ])
+        // 正文底部留出按钮的位置，滚到底时最后几行不被挡住
+        textView.textContainerInset.bottom = 80
+    }
+
+    @objc private func locateTapped() { onLocate?() }
 
     /// Colors are resolved to concrete values at render time (the table
     /// bitmap can't hold dynamic colors), so a light/dark switch re-renders.

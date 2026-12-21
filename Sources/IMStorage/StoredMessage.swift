@@ -72,6 +72,9 @@ public struct StoredMessage: Codable, Equatable, FetchableRecord, MutablePersist
     public var callStatus: Int
     public var callConnectTime: Int64
     public var callEndTime: Int64
+    /// 文本消息带的引用：wire `content` 里的 JSON 原样保存，见 `QuoteInfo`。
+    /// 只有文本消息有；内容被改成别的类型（如撤回）时由 `setContent` 清掉
+    public var quoteRaw: String?
 
     public mutating func didInsert(_ inserted: InsertionSuccess) {
         id = inserted.rowID
@@ -138,6 +141,11 @@ public struct StoredMessage: Codable, Equatable, FetchableRecord, MutablePersist
         return raw.split(separator: ",").map(String.init)
     }
 
+    /// 解析后的引用，没有引用时为 nil。计算属性，不会成为额外的 GRDB 列
+    public var quote: QuoteInfo? {
+        QuoteInfo.parse(quoteRaw)
+    }
+
     public var groupNotificationMembers: [String] {
         guard let raw = groupNotificationMembersRaw, !raw.isEmpty else { return [] }
         return raw.split(separator: ",").map(String.init)
@@ -156,7 +164,8 @@ public struct StoredMessage: Codable, Equatable, FetchableRecord, MutablePersist
         status: MessageStatus,
         direction: MessageDirection,
         mentionedType: Int = 0,
-        mentionedTargets: [String] = []
+        mentionedTargets: [String] = [],
+        quote: QuoteInfo? = nil
     ) {
         self.id = id
         self.localMessageId = localMessageId
@@ -190,6 +199,7 @@ public struct StoredMessage: Codable, Equatable, FetchableRecord, MutablePersist
         callStatus = 0
         callConnectTime = 0
         callEndTime = 0
+        quoteRaw = quote?.encoded
 
         setContent(content)
     }
@@ -322,6 +332,10 @@ public struct StoredMessage: Codable, Equatable, FetchableRecord, MutablePersist
             groupNotificationMembersRaw = nil
             groupNotificationValue = nil
             callId = nil; callTargetId = nil; callAudioOnly = false; callStatus = 0; callConnectTime = 0; callEndTime = 0
+        }
+        // 引用只属于文本消息
+        if contentType != .text {
+            quoteRaw = nil
         }
     }
 }

@@ -64,12 +64,16 @@ public enum MessageContentCodec {
         let long: Double
     }
 
-    public static func encode(_ content: MessageContent, mentionedType: Int32 = 0, mentionedTargets: [String] = []) -> Im_MessageContent {
+    public static func encode(_ content: MessageContent, mentionedType: Int32 = 0, mentionedTargets: [String] = [], quote: QuoteInfo? = nil) -> Im_MessageContent {
         var wire = Im_MessageContent()
         switch content {
         case .text(let text):
             wire.type = 1
             wire.searchableContent = text
+            // 引用放在文本消息的 content 字段，见 `QuoteInfo`
+            if let quote {
+                wire.content = quote.encoded
+            }
         case .image(let thumbnail, let remoteURL, _):
             wire.type = 3
             // Android 的 MediaMessageContent.decode 用 wire.mediaType 识别媒体
@@ -152,6 +156,12 @@ public enum MessageContentCodec {
             wire.mentionedTarget = mentionedTargets
         }
         return wire
+    }
+
+    /// 文本消息带的引用；不是文本消息或 content 不是引用格式时返回 nil
+    public static func decodeQuote(_ wire: Im_MessageContent) -> QuoteInfo? {
+        guard wire.type == 1, wire.hasContent else { return nil }
+        return QuoteInfo.parse(wire.content)
     }
 
     public static func decode(_ wire: Im_MessageContent) throws -> MessageContent {

@@ -103,6 +103,8 @@ public struct StoredMessageRow: Equatable, Hashable {
     /// dispatch to `LocationMessageCell` and by `LocationPreviewViewController`.
     public let locationLat: Double?
     public let locationLng: Double?
+    /// 文本消息带的引用，显示在气泡下方；其他消息为 nil
+    public let quote: QuoteInfo?
 
     public init(
         storageId: Int64,
@@ -122,7 +124,8 @@ public struct StoredMessageRow: Equatable, Hashable {
         fileSize: Int? = nil,
         fileName: String? = nil,
         locationLat: Double? = nil,
-        locationLng: Double? = nil
+        locationLng: Double? = nil,
+        quote: QuoteInfo? = nil
     ) {
         self.storageId = storageId
         self.localMessageId = localMessageId
@@ -142,6 +145,7 @@ public struct StoredMessageRow: Equatable, Hashable {
         self.fileName = fileName
         self.locationLat = locationLat
         self.locationLng = locationLng
+        self.quote = quote
     }
 }
 

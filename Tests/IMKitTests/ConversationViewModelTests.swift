@@ -10,11 +10,13 @@ private final class FakeMessageSending: MessageSending {
     private(set) var resentLocalMessageIds: [Int64] = []
     private(set) var lastMentionedType: Int32?
     private(set) var lastMentionedTargets: [String]?
+    private(set) var lastQuote: QuoteInfo?
 
-    func sendText(to target: String, conversationType: ConversationType, line: Int, text: String, mentionedType: Int32, mentionedTargets: [String]) throws {
+    func sendText(to target: String, conversationType: ConversationType, line: Int, text: String, mentionedType: Int32, mentionedTargets: [String], quote: QuoteInfo?) throws {
         sentTexts.append((target, text))
         lastMentionedType = mentionedType
         lastMentionedTargets = mentionedTargets
+        lastQuote = quote
     }
 
     func sendImage(to target: String, conversationType: ConversationType, line: Int, thumbnail: Data?, remoteURL: String) throws {
@@ -227,6 +229,46 @@ final class ConversationViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.rows.count, 5)
         guard case .message(let first)? = viewModel.rows.first else { return XCTFail("expected a message row") }
         XCTAssertEqual(first.text, "msg0")
+    }
+
+    // MARK: - 引用定位
+
+    func test_loadUntilLoaded_pagesBackUntilQuotedMessageIsInRows() throws {
+        for i in 0..<10 {
+            try storage.messages.insert(StoredMessage(localMessageId: Int64(i), messageUid: Int64(100 + i), conversationType: .single, target: "them", from: "them", content: .text("msg\(i)"), timestamp: Int64(1_000 + i), status: .unread, direction: .receive))
+        }
+        waitForFirstNonEmptyRows()
+        XCTAssertEqual(viewModel.rows.count, 3) // pageSize: 3 — msg0 不在第一页
+
+        XCTAssertTrue(viewModel.loadUntilLoaded(messageUid: 100))
+
+        let uids = viewModel.rows.compactMap { row -> Int64? in if case .message(let m) = row { return m.messageUid } else { return nil } }
+        XCTAssertTrue(uids.contains(100))
+    }
+
+    func test_loadUntilLoaded_falseForMessageOfAnotherConversation() throws {
+        try storage.messages.insert(StoredMessage(localMessageId: 1, messageUid: 200, conversationType: .single, target: "other", from: "other", content: .text("x"), timestamp: 1_000, status: .unread, direction: .receive))
+        try storage.messages.insert(StoredMessage(localMessageId: 2, messageUid: 201, conversationType: .single, target: "them", from: "them", content: .text("y"), timestamp: 1_001, status: .unread, direction: .receive))
+        waitForFirstNonEmptyRows()
+
+        XCTAssertFalse(viewModel.loadUntilLoaded(messageUid: 200))
+        XCTAssertFalse(viewModel.loadUntilLoaded(messageUid: 999))
+        let quote = QuoteInfo(messageUid: 200, userId: "other", userDisplayName: "o", digest: "x", contentType: 1)
+        XCTAssertFalse(viewModel.canLocateQuoted(quote))
+        XCTAssertEqual(viewModel.quotedFullText(quote), "x") // 不在本会话：退回摘要
+    }
+
+    func test_quotedFullText_usesLocalOriginalEvenWhenNotLoaded() throws {
+        let long = String(repeating: "长", count: 150)
+        try storage.messages.insert(StoredMessage(localMessageId: 0, messageUid: 300, conversationType: .single, target: "them", from: "them", content: .text(long), timestamp: 900, status: .unread, direction: .receive))
+        for i in 1..<6 {
+            try storage.messages.insert(StoredMessage(localMessageId: Int64(i), messageUid: Int64(300 + i), conversationType: .single, target: "them", from: "them", content: .text("m\(i)"), timestamp: Int64(1_000 + i), status: .unread, direction: .receive))
+        }
+        waitForFirstNonEmptyRows()
+        let quote = QuoteInfo(messageUid: 300, userId: "them", userDisplayName: "t", digest: QuoteInfo.textDigest(long), contentType: 1)
+
+        XCTAssertEqual(viewModel.quotedFullText(quote), long)
+        XCTAssertTrue(viewModel.canLocateQuoted(quote))
     }
 
     func test_loadMore_setsCanLoadMoreFalseWhenFewerThanAPageRemains() throws {

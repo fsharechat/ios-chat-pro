@@ -1,8 +1,10 @@
 import UIKit
 import IMKit
+import IMStorage
 
 final class MessageInputBar: UIView {
-    var onSendText: ((_ text: String, _ mentionedType: Int32, _ mentionedTargets: [String]) -> Void)?
+    /// quote：随这条文字发出的引用（长按消息选「引用」后设置），没有为 nil
+    var onSendText: ((_ text: String, _ mentionedType: Int32, _ mentionedTargets: [String], _ quote: QuoteInfo?) -> Void)?
     var onPickImage: (() -> Void)?
     var onCamera: (() -> Void)?
     var onPickFile: (() -> Void)?
@@ -36,6 +38,13 @@ final class MessageInputBar: UIView {
     private let extPanel = ExtPanelView()
     private let recording = VoiceRecordingController()
     private let noticeLabel = UILabel()
+    // 待发送的引用：显示在输入框上方，发送文字或点 × 后清除
+    private let quoteBar = UIView()
+    private let quoteLabel = UILabel()
+    private let quoteCloseButton = UIButton(type: .system)
+    private var dockTopToSelf: NSLayoutConstraint!
+    private var dockTopToQuote: NSLayoutConstraint!
+    private(set) var quote: QuoteInfo?
     private var noticeTask: DispatchWorkItem?
     private var keyboardHeight: CGFloat = 0
     private var lastKeyboardHeight: CGFloat = 260
@@ -54,6 +63,7 @@ final class MessageInputBar: UIView {
         super.init(frame: frame)
         backgroundColor = .clear
         setupInputRow()
+        setupQuoteBar()
         setupPanelContainer()
         wireCallbacks()
         NotificationCenter.default.addObserver(self, selector: #selector(contentSizeChanged),
@@ -207,8 +217,9 @@ final class MessageInputBar: UIView {
         tailWidth.priority = UILayoutPriority(999)
         editorHeight = textView.heightAnchor.constraint(equalToConstant: 44)
         placeholderCenterY = placeholderLabel.centerYAnchor.constraint(equalTo: textView.topAnchor, constant: 22)
+        dockTopToSelf = dock.topAnchor.constraint(equalTo: topAnchor, constant: 8)
         NSLayoutConstraint.activate([
-            dock.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            dockTopToSelf,
             dock.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             dock.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             glass.topAnchor.constraint(equalTo: dock.topAnchor),
@@ -275,6 +286,66 @@ final class MessageInputBar: UIView {
             noticeLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 32)
         ])
     }
+
+    private func setupQuoteBar() {
+        quoteBar.backgroundColor = Theme.backgroundTertiary
+        quoteBar.layer.cornerRadius = 12
+        quoteBar.isHidden = true
+        quoteLabel.font = .roundedPreferred(forTextStyle: .footnote)
+        quoteLabel.textColor = Theme.textSecondary
+        quoteLabel.numberOfLines = 2
+        quoteLabel.lineBreakMode = .byTruncatingTail
+        quoteCloseButton.setImage(UIImage(systemName: "xmark.circle.fill",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .regular)), for: .normal)
+        quoteCloseButton.tintColor = Theme.textSecondary
+        quoteCloseButton.accessibilityLabel = "取消引用"
+        quoteCloseButton.addTarget(self, action: #selector(quoteCloseTapped), for: .touchUpInside)
+        addSubview(quoteBar)
+        quoteBar.addSubview(quoteLabel)
+        quoteBar.addSubview(quoteCloseButton)
+        for v in [quoteBar, quoteLabel, quoteCloseButton] { v.translatesAutoresizingMaskIntoConstraints = false }
+        dockTopToQuote = dock.topAnchor.constraint(equalTo: quoteBar.bottomAnchor, constant: 8)
+        NSLayoutConstraint.activate([
+            quoteBar.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            quoteBar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            quoteBar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            quoteLabel.leadingAnchor.constraint(equalTo: quoteBar.leadingAnchor, constant: 12),
+            quoteLabel.topAnchor.constraint(equalTo: quoteBar.topAnchor, constant: 8),
+            quoteLabel.bottomAnchor.constraint(equalTo: quoteBar.bottomAnchor, constant: -8),
+            quoteCloseButton.leadingAnchor.constraint(equalTo: quoteLabel.trailingAnchor, constant: 4),
+            quoteCloseButton.trailingAnchor.constraint(equalTo: quoteBar.trailingAnchor, constant: -4),
+            quoteCloseButton.centerYAnchor.constraint(equalTo: quoteBar.centerYAnchor),
+            quoteCloseButton.widthAnchor.constraint(equalToConstant: 36),
+            quoteCloseButton.heightAnchor.constraint(equalToConstant: 36)
+        ])
+    }
+
+    /// 显示引用条并弹出键盘，下一条文字会带上这条引用
+    func setQuote(_ quote: QuoteInfo) {
+        if state.mode == .voice {
+            recording.finish(cancelled: true)
+        }
+        self.quote = quote
+        quoteLabel.text = "\(quote.userDisplayName): \(quote.digest)"
+        showQuoteBar(true)
+        showKeyboard()
+    }
+
+    func clearQuote() {
+        quote = nil
+        showQuoteBar(false)
+    }
+
+    private func showQuoteBar(_ visible: Bool) {
+        guard quoteBar.isHidden == visible else { return }
+        quoteBar.isHidden = !visible
+        dockTopToSelf.isActive = !visible
+        dockTopToQuote.isActive = visible
+        setNeedsLayout()
+        superview?.setNeedsLayout()
+    }
+
+    @objc private func quoteCloseTapped() { clearQuote() }
 
     private func configureButton(_ button: UIButton, symbol: String, label: String, action: Selector) {
         button.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21, weight: .regular)), for: .normal)
@@ -411,7 +482,8 @@ final class MessageInputBar: UIView {
         let text = textView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let recipients = ComposerMentions.recipients(in: textView.textStorage)
-        onSendText?(text, recipients.type, recipients.targets)
+        onSendText?(text, recipients.type, recipients.targets, quote)
+        clearQuote()
         textView.text = ""
         textView.typingAttributes = textAttributes
         render(animated: true)
