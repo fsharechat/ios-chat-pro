@@ -15,6 +15,14 @@ public struct MentionCandidate: Equatable {
     }
 }
 
+/// `ConversationViewModel.loadMoreHistory` 的结果。
+public enum HistoryLoadResult {
+    /// 翻出了更早的消息，或确实没有更早的消息
+    case finished
+    /// 自动重试后仍然没拉到，再次下拉可以重试
+    case failed
+}
+
 /// **Threading contract:** like the rest of this codebase, this has no
 /// internal locking and must be called from a single consistent queue.
 public final class ConversationViewModel {
@@ -377,49 +385,70 @@ public final class ConversationViewModel {
     /// `ConversationViewModel.loadOldMessages`: page in older history from
     /// local storage first; only when local history is exhausted, fall back
     /// to fetching from the server (`RemoteHistoryFetching`), then page the
-    /// newly persisted rows in. `completion` always fires exactly once (on
-    /// the main queue), so the caller can end its refresh spinner.
-    public func loadMoreHistory(completion: @escaping () -> Void) {
-        if loadMoreLocalPage() > 0 { completion(); return }
+    /// newly persisted rows in. A failed request is retried once before
+    /// giving up. `completion` always fires exactly once (on the main queue),
+    /// so the caller can end its refresh spinner; `.failed` means the older
+    /// history could not be fetched, as opposed to there being none.
+    public func loadMoreHistory(completion: @escaping (HistoryLoadResult) -> Void) {
+        if loadMoreLocalPage() > 0 { completion(.finished); return }
+        loadRemoteHistory(retriesLeft: 1, completion: completion)
+    }
+
+    private func loadRemoteHistory(retriesLeft: Int, completion: @escaping (HistoryLoadResult) -> Void) {
+        guard let remoteHistory else { completion(.finished); return }
         // 本地往上翻到了断层：先补断层，补完（或判定已接上）再继续翻本地
-        if let remoteHistory, let floor = visibleFloorUid() {
+        if let floor = visibleFloorUid() {
             remoteHistory.fillGap(
                 conversationType: conversationType, target: target, line: line,
                 beforeUid: floor, count: pageSize
             ) { [weak self] inserted in
-                guard let self else { completion(); return }
-                if inserted != nil {
-                    self.canLoadMore = true
-                    self.reprocessMessages()
-                    self.loadMoreLocalPage()
+                guard let self else { completion(.finished); return }
+                guard inserted != nil else {
+                    self.handleRemoteHistoryFailure(retriesLeft: retriesLeft, completion: completion)
+                    return
                 }
-                completion()
+                self.canLoadMore = true
+                self.reprocessMessages()
+                self.loadMoreLocalPage()
+                completion(.finished)
             }
             return
         }
-        guard let remoteHistory, !remoteHistoryExhausted else { completion(); return }
+        guard !remoteHistoryExhausted else { completion(.finished); return }
         remoteHistory.loadRemoteMessages(
             conversationType: conversationType, target: target, line: line,
             beforeUid: oldestKnownMessageUid(), count: pageSize
         ) { [weak self] inserted in
-            guard let self else { completion(); return }
-            switch inserted {
-            case .some(let inserted) where inserted > 0:
-                // Local paging had just concluded "no more" — the remote
-                // fetch disproved that by persisting older rows, so re-arm
-                // it and page them in.
-                self.canLoadMore = true
-                self.loadMoreLocalPage()
-            case .some:
-                // A successful-but-empty page: history truly ends here.
-                self.remoteHistoryExhausted = true
-            case .none:
-                // The request failed (timeout, server error) — that says
-                // nothing about whether older history exists, so leave the
-                // latch alone and let the next pull retry.
-                break
+            guard let self else { completion(.finished); return }
+            guard let inserted else {
+                self.handleRemoteHistoryFailure(retriesLeft: retriesLeft, completion: completion)
+                return
             }
-            completion()
+            // Local paging had just concluded "no more" — re-arm it, the
+            // fetch may have persisted older rows. `inserted == 0` alone
+            // doesn't mean history ends here: an earlier request that timed
+            // out may have persisted this very page when its response
+            // finally arrived, so only latch when local has nothing either.
+            self.canLoadMore = true
+            if self.loadMoreLocalPage() == 0, inserted == 0 {
+                self.remoteHistoryExhausted = true
+            }
+            completion(.finished)
+        }
+    }
+
+    /// 请求失败（超时、服务端报错、断线）不代表没有更早的消息。迟到的响应仍会
+    /// 落库，所以先翻一次本地；本地没有再重试，重试用完才报失败。
+    /// `canLoadMore` 保持打开：之后才落库的那一页，下次下拉能直接从本地翻出来。
+    private func handleRemoteHistoryFailure(retriesLeft: Int, completion: @escaping (HistoryLoadResult) -> Void) {
+        canLoadMore = true
+        if visibleFloorUid() != nil { reprocessMessages() }
+        if loadMoreLocalPage() > 0 { completion(.finished); return }
+        canLoadMore = true
+        if retriesLeft > 0 {
+            loadRemoteHistory(retriesLeft: retriesLeft - 1, completion: completion)
+        } else {
+            completion(.failed)
         }
     }
 

@@ -33,7 +33,9 @@ public final class MessagingService {
     /// 起算，而不是从请求发出起算。一页 30 条历史在慢链路上实测能到
     /// 180 KB / 7 秒以上，用固定的发出后 5 秒（`OutgoingMessageTracker`
     /// 给单条消息 ack 用的值）必然误杀。
-    private static let remoteLoadIdleTimeout: TimeInterval = 10
+    /// 必须大于服务端 connector 调 push-group 的 10 秒超时，否则接近 10 秒才
+    /// 返回的成功响应或错误码会被客户端抢先判为超时。
+    private static let remoteLoadIdleTimeout: TimeInterval = 15
     /// 空闲续期的硬上限，从请求发出起算：防止服务端以慢速滴灌的方式把
     /// 一个请求无限吊住。
     private static let remoteLoadMaxDuration: TimeInterval = 60

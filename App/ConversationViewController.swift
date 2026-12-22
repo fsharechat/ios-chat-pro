@@ -183,13 +183,16 @@ final class ConversationViewController: UIViewController {
     private func startHistoryLoad() {
         guard !isLoadingHistory else { return }
         isLoadingHistory = true
-        viewModel.loadMoreHistory { [weak self] in
+        viewModel.loadMoreHistory { [weak self] result in
             guard let self else { return }
             self.isLoadingHistory = false
             // One hop later than the rows sink, so the prepend snapshot (and
             // its contentOffset restoration) is applied before the refresh
             // control's inset-collapse animation starts.
             DispatchQueue.main.async { self.refreshControl.endRefreshing() }
+            if case .failed = result, self.view.window != nil {
+                self.showToast("加载失败，下拉重试")
+            }
         }
     }
 

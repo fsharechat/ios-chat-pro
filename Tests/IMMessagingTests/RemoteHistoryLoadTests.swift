@@ -193,7 +193,7 @@ final class RemoteHistoryLoadTests: XCTestCase {
         var insertedCount: Int?
         service.loadRemoteMessages(conversationType: .single, target: "them", line: 0, beforeUid: 10, count: 20) { completed = true; insertedCount = $0 }
 
-        XCTAssertTrue(scheduler.scheduledDelays.contains(10))
+        XCTAssertTrue(scheduler.scheduledDelays.contains(15))
         scheduler.fireNext() // the request's idle timeout — the only thing scheduled here
 
         XCTAssertTrue(completed)
@@ -267,7 +267,7 @@ final class RemoteHistoryLoadTests: XCTestCase {
         currentMillis += 8_000
         fakeTransport.simulateReceivedData(ackBytes.suffix(from: secondCut))
 
-        // 总耗时 24 秒,远超单个 10 秒空闲窗口,仍然成功。
+        // 总耗时 24 秒,远超单个 15 秒空闲窗口,仍然成功。
         XCTAssertEqual(insertedCount, 2)
         XCTAssertEqual(try storage.messages.message(uid: 8)?.content, .text("older-8"))
     }

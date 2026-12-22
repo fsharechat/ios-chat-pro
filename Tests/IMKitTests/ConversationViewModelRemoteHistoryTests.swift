@@ -77,7 +77,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         waitForFirstNonEmptyRows()
 
         var completed = false
-        viewModel.loadMoreHistory { completed = true }
+        viewModel.loadMoreHistory { _ in completed = true }
 
         XCTAssertTrue(completed)
         XCTAssertTrue(remote.calls.isEmpty)
@@ -95,7 +95,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         }
 
         var completed = false
-        viewModel.loadMoreHistory { completed = true }
+        viewModel.loadMoreHistory { _ in completed = true }
 
         XCTAssertTrue(completed)
         XCTAssertEqual(remote.calls.count, 1)
@@ -108,8 +108,8 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         for i in 0..<3 { try insertMessage(uid: Int64(i + 1), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
         waitForFirstNonEmptyRows()
 
-        viewModel.loadMoreHistory {}
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
+        viewModel.loadMoreHistory { _ in }
 
         XCTAssertEqual(remote.calls.count, 1)
     }
@@ -123,15 +123,88 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         waitForFirstNonEmptyRows()
 
         remote.onLoad = { _, _, completion in completion(nil) }
-        viewModel.loadMoreHistory {}
-        XCTAssertEqual(remote.calls.count, 1)
+        viewModel.loadMoreHistory { _ in }
+        XCTAssertEqual(remote.calls.count, 2) // 首次 + 自动重试一次
 
         // Second pull retries; this time the fetch succeeds and pages in.
         remote.onLoad = { [storage] _, _, completion in
             try? storage!.messages.insert(StoredMessage(localMessageId: 100, messageUid: 0, conversationType: .single, target: "them", from: "them", content: .text("remote-old"), timestamp: 500, status: .read, direction: .receive))
             completion(1)
         }
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
+
+        XCTAssertEqual(remote.calls.count, 3)
+        XCTAssertEqual(rowTexts().first, "remote-old")
+    }
+
+    func test_loadMoreHistory_firstRequestFails_retriesAutomatically() throws {
+        for i in 0..<3 { try insertMessage(uid: Int64(i + 10), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+        remote.onLoad = { [storage, remote] _, _, completion in
+            guard remote!.calls.count > 1 else { completion(nil); return }
+            try? storage!.messages.insert(StoredMessage(localMessageId: 5, messageUid: 5, conversationType: .single, target: "them", from: "them", content: .text("remote-old"), timestamp: 500, status: .read, direction: .receive))
+            completion(1)
+        }
+
+        var results: [HistoryLoadResult] = []
+        viewModel.loadMoreHistory { results.append($0) }
+
+        XCTAssertEqual(remote.calls.map(\.beforeUid), [10, 10])
+        XCTAssertEqual(results, [.finished])
+        XCTAssertEqual(rowTexts().first, "remote-old")
+    }
+
+    func test_loadMoreHistory_retryAlsoFails_reportsFailedOnce() throws {
+        for i in 0..<3 { try insertMessage(uid: Int64(i + 10), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+        remote.onLoad = { _, _, completion in completion(nil) }
+
+        var results: [HistoryLoadResult] = []
+        viewModel.loadMoreHistory { results.append($0) }
+
+        XCTAssertEqual(remote.calls.count, 2)
+        XCTAssertEqual(results, [.failed])
+    }
+
+    func test_loadMoreHistory_serverHasNothingOlder_isNotAFailure() throws {
+        for i in 0..<3 { try insertMessage(uid: Int64(i + 10), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+
+        var results: [HistoryLoadResult] = []
+        viewModel.loadMoreHistory { results.append($0) }
+
+        XCTAssertEqual(remote.calls.count, 1)
+        XCTAssertEqual(results, [.finished])
+    }
+
+    /// 首次请求超时后响应才到并落库，重试拿到的同一页因此全是重复（inserted 0）：
+    /// 要把它从本地翻出来，不能误判成"没有更早的消息"。
+    func test_loadMoreHistory_latePagePersistedDuringRetry_isShownNotTreatedAsExhausted() throws {
+        for i in 0..<3 { try insertMessage(uid: Int64(i + 10), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+        remote.onLoad = { [storage, remote] _, _, completion in
+            guard remote!.calls.count > 1 else { completion(nil); return }
+            try? storage!.messages.insert(StoredMessage(localMessageId: 5, messageUid: 5, conversationType: .single, target: "them", from: "them", content: .text("remote-old"), timestamp: 500, status: .read, direction: .receive))
+            completion(0)
+        }
+
+        viewModel.loadMoreHistory { _ in }
+        XCTAssertEqual(rowTexts().first, "remote-old")
+
+        remote.onLoad = nil
+        viewModel.loadMoreHistory { _ in }
+        XCTAssertEqual(remote.calls.last?.beforeUid, 5, "还要能继续向服务端拉更早的")
+    }
+
+    /// 两次都失败后响应才落库：下次下拉直接从本地翻出来，不再请求服务端。
+    func test_loadMoreHistory_latePagePersistedAfterFailure_isPagedLocallyOnNextPull() throws {
+        for i in 0..<3 { try insertMessage(uid: Int64(i + 10), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
+        waitForFirstNonEmptyRows()
+        remote.onLoad = { _, _, completion in completion(nil) }
+        viewModel.loadMoreHistory { _ in }
+
+        try storage.messages.insert(StoredMessage(localMessageId: 5, messageUid: 5, conversationType: .single, target: "them", from: "them", content: .text("remote-old"), timestamp: 500, status: .read, direction: .receive))
+        viewModel.loadMoreHistory { _ in }
 
         XCTAssertEqual(remote.calls.count, 2)
         XCTAssertEqual(rowTexts().first, "remote-old")
@@ -152,7 +225,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
             try? storage!.messages.insert(StoredMessage(localMessageId: 5, messageUid: 5, conversationType: .single, target: "them", from: "them", content: .text("remote-old"), timestamp: 500, status: .read, direction: .receive))
             completion(1)
         }
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
 
         // The publisher's expanded-window emission arrives asynchronously —
         // fail if any emission within the window ever contains a duplicate.
@@ -175,7 +248,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         try storage.messages.insert(StoredMessage(localMessageId: 1, messageUid: 562_596_170_937_926_434, conversationType: .single, target: "them", from: "them", content: .recalled(operatorId: "them"), timestamp: 1_000, status: .read, direction: .receive))
         waitForFirstNonEmptyRows()
 
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
 
         XCTAssertEqual(remote.calls.count, 1)
         XCTAssertEqual(remote.calls.first?.beforeUid, 562_596_170_937_926_434)
@@ -184,7 +257,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
     func test_loadMoreHistory_withoutRemoteFetcher_stillCompletes() throws {
         let localOnly = ConversationViewModel(storage: storage, messageSending: nil, imageUploading: nil, target: "them", pageSize: 3, currentUserId: "me")
         var completed = false
-        localOnly.loadMoreHistory { completed = true }
+        localOnly.loadMoreHistory { _ in completed = true }
         XCTAssertTrue(completed)
     }
 
@@ -218,7 +291,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         waitForFirstNonEmptyRows()
         XCTAssertEqual(rowTexts(), ["new102", "new103", "new104"])
 
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
         XCTAssertTrue(remote.gapCalls.isEmpty)
         XCTAssertEqual(rowTexts(), ["new100", "new101", "new102", "new103", "new104"])
 
@@ -231,7 +304,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
             completion(1)
         }
         var completed = false
-        viewModel.loadMoreHistory { completed = true }
+        viewModel.loadMoreHistory { _ in completed = true }
 
         XCTAssertTrue(completed)
         XCTAssertEqual(remote.gapCalls.first?.beforeUid, 100)
@@ -245,9 +318,11 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
         waitForFirstNonEmptyRows()
         remote.onFillGap = { _, _, completion in completion(nil) }
 
-        viewModel.loadMoreHistory {}
+        var results: [HistoryLoadResult] = []
+        viewModel.loadMoreHistory { results.append($0) }
 
-        XCTAssertEqual(remote.gapCalls.count, 1)
+        XCTAssertEqual(remote.gapCalls.count, 2) // 首次 + 自动重试一次
+        XCTAssertEqual(results, [.failed])
         XCTAssertEqual(rowTexts(), ["new100", "new101"])
     }
 
@@ -304,7 +379,7 @@ final class ConversationViewModelRemoteHistoryTests: XCTestCase {
     func test_quote_worksForPulledDownHistory() throws {
         for i in 0..<6 { try insertMessage(uid: Int64(i + 1), text: "msg\(i)", timestamp: Int64(1_000 + i)) }
         waitForFirstNonEmptyRows()
-        viewModel.loadMoreHistory {}
+        viewModel.loadMoreHistory { _ in }
 
         let oldest = viewModel.rows.compactMap { row -> StoredMessageRow? in
             if case .message(let m) = row { return m } else { return nil }
