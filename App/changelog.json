@@ -1,5 +1,16 @@
 [
   {
+    "versionName": "2.0.39",
+    "versionCode": 20039,
+    "date": "2026-12-23",
+    "changes": [
+      {
+        "type": "improve",
+        "content": "视频播放换成与 Android 一致的界面：底部显示播放按钮、播放时间和可拖动的进度条，下滑关闭；未下载的视频显示加载进度，看过的视频再次打开无需重新加载。"
+      }
+    ]
+  },
+  {
     "versionName": "2.0.38",
     "versionCode": 20038,
     "date": "2026-12-22",

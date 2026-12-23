@@ -49,6 +49,7 @@
 		5CCCCCD8B87CE043CB00EFFA /* FileMessageCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00822E7236C8497D7E1D66E /* FileMessageCell.swift */; };
 		5CCF25D413C8EDCA507F717B /* DetectedLinkActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C62EA7AA22ADB078EAB4E64 /* DetectedLinkActions.swift */; };
 		5DF857D59C206BEC63D76B76 /* ThemeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E848D7102A8E3E27251A49D /* ThemeViewController.swift */; };
+		5FC69E4102AC680B61564A51 /* VideoPlayerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B74B24A88E9E5241FD065E18 /* VideoPlayerViewController.swift */; };
 		67A6CD6BE1F7971C10669620 /* RemoveGroupMemberViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78334B401B5DBB1CF612CF05 /* RemoveGroupMemberViewController.swift */; };
 		69EF37A971BD4922FA12CFC5 /* ComposerGlassBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE9A174D70D323A3F9C1DE2E /* ComposerGlassBackgroundView.swift */; };
 		6DDC45A6F2C81844B6C084FF /* MainTabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17F97F20C13CF16B06EED3A5 /* MainTabBarController.swift */; };
@@ -182,6 +183,7 @@
 		B2F3F3D8AB0E764052611AEA /* incoming_call_ring.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = incoming_call_ring.mp3; sourceTree = "<group>"; };
 		B32527AED5E034C0D3BC2B74 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B4CDE3524198DE5097D7D78B /* SearchMessageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchMessageViewController.swift; sourceTree = "<group>"; };
+		B74B24A88E9E5241FD065E18 /* VideoPlayerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlayerViewController.swift; sourceTree = "<group>"; };
 		B766EE90E234D3816221C5E5 /* ios-chat-pro */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "ios-chat-pro"; path = .; sourceTree = SOURCE_ROOT; };
 		BBC2A561BBA6202E28B826DA /* TimeHeaderCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeHeaderCell.swift; sourceTree = "<group>"; };
 		BDF651A69DA130BE158D8EF1 /* FavGroupListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavGroupListViewController.swift; sourceTree = "<group>"; };
@@ -339,6 +341,7 @@
 				783F647445420DE668035D28 /* ToggleSwitchCell.swift */,
 				4B035D72A76A3F36AA69CEBE /* UserInfoViewController.swift */,
 				E0FEE3A84C6B0830276652AE /* VideoMessageCell.swift */,
+				B74B24A88E9E5241FD065E18 /* VideoPlayerViewController.swift */,
 				5803A5A486BFF04BC8C60228 /* VoiceConverter.swift */,
 				AD5904F1F07CC229CCF0DA07 /* VoiceMessageCell.swift */,
 				AFAB5D24B5E967ACE03F1890 /* VoiceRecordingController.swift */,
@@ -550,6 +553,7 @@
 				EF0CA2C372E7C21E53FC2452 /* ToggleSwitchCell.swift in Sources */,
 				067CE7DC8127C1F90F45E735 /* UserInfoViewController.swift in Sources */,
 				8E767651E511E3DC65B66846 /* VideoMessageCell.swift in Sources */,
+				5FC69E4102AC680B61564A51 /* VideoPlayerViewController.swift in Sources */,
 				DA32151AD7668352890D9013 /* VoiceConverter.swift in Sources */,
 				1B79BB5974B6C9D4C24D1877 /* VoiceMessageCell.swift in Sources */,
 				AE4D18289E2ECEEDF219DED5 /* VoiceRecordingController.swift in Sources */,

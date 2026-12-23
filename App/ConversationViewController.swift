@@ -5,7 +5,6 @@ import Photos
 import PhotosUI
 import UniformTypeIdentifiers
 import AVFoundation
-import AVKit
 import Combine
 import IMKit
 import IMStorage
@@ -332,7 +331,7 @@ final class ConversationViewController: UIViewController {
                 let cell = tableView.dequeueReusableCell(withIdentifier: VideoMessageCell.reuseIdentifier, for: indexPath) as! VideoMessageCell
                 cell.configure(with: VideoBubbleData(thumbnail: message.imageThumbnail, duration: message.videoDuration ?? 0, isOutgoing: message.isOutgoing, isUploading: message.status == .sending, isFailed: message.status == .sendFailure, senderDisplayName: message.senderDisplayName, senderAvatarURL: message.senderAvatarURL))
                 cell.onRetryTapped = { [weak self] in self?.viewModel.retry(row: row) }
-                cell.onTapped = { [weak self] in self?.presentVideoPlayer(urlString: message.imageRemoteURL) }
+                cell.onTapped = { [weak self] in self?.presentVideoPlayer(urlString: message.imageRemoteURL, thumbnail: message.imageThumbnail) }
                 cell.onAvatarLongPressed = { [weak self] in self?.insertMentionFromAvatar(message) }
                 return cell
             case .message(let message):
@@ -494,7 +493,7 @@ final class ConversationViewController: UIViewController {
         } else if let lat = original.locationLat, let lng = original.locationLng {
             presentLocationPreview(lat: lat, lng: lng, title: original.text ?? "位置")
         } else if original.videoDuration != nil {
-            presentVideoPlayer(urlString: original.imageRemoteURL)
+            presentVideoPlayer(urlString: original.imageRemoteURL, thumbnail: original.imageThumbnail)
         } else if Self.isImageMessage(original) {
             if original.storageId >= 0, viewModel.isLoaded(storageId: original.storageId) {
                 presentImageGallery(from: .message(original))
@@ -984,12 +983,11 @@ final class ConversationViewController: UIViewController {
         present(ImageGalleryViewController(items: items, startIndex: startIndex ?? 0), animated: true)
     }
 
-    private func presentVideoPlayer(urlString: String?) {
+    private func presentVideoPlayer(urlString: String?, thumbnail: Data?) {
         guard let urlString, let url = URL(string: urlString) else { return }
-        let player = AVPlayer(url: url)
-        let playerVC = AVPlayerViewController()
-        playerVC.player = player
-        present(playerVC, animated: true) { player.play() }
+        stopCurrentVoicePlayback()
+        let image = thumbnail.flatMap { DecodedImageCache.thumbnail(from: $0) }
+        present(VideoPlayerViewController(remoteURL: url, thumbnail: image), animated: true)
     }
 
     private func presentLocationPreview(lat: Double, lng: Double, title: String) {
